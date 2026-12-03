@@ -36,6 +36,7 @@ export const UMAMI_SITES = {
   niche: { websiteId: '7b3b3f84-fb82-4fa4-8ae8-cf08f2f1603f', domain: 'niche.playam.app' },
   nvwls: { websiteId: 'b7a7e05b-0333-433d-8183-16064f973f1d', domain: 'nvwls.playam.app' },
   population: { websiteId: 'b637db64-5b76-40c0-a9f2-5f4afedd7a53', domain: 'population.playam.app' },
+  'real-vs-ai': { websiteId: 'fa9864a3-2eab-4808-9f81-0c8c7d420d95', domain: 'realvsai.playam.app' },
 } as const satisfies Record<string, { websiteId: string; domain: string }>
 export type AnalyticsGame = keyof typeof UMAMI_SITES
 

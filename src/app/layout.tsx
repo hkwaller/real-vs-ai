@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import type { ReactNode } from 'react'
 import '../index.css'
 import { Providers } from './providers'
+import { PlayamAnalytics } from '@/lib/playam-analytics'
 import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_URL } from '@/components/Seo'
 
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#FF5A1F' }
@@ -26,6 +27,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       </head>
       <body>
         <Providers>{children}</Providers>
+        {/* Umami (analytics.playam.app): production host only, never on the TV or a framed screen. */}
+        <PlayamAnalytics game="real-vs-ai" />
       </body>
     </html>
   )
