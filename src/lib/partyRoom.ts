@@ -36,8 +36,6 @@ export type GameState = {
   kicked: string[]
   /** A player who may start, reveal and advance from their phone. */
   bossId: string | null
-  /** Host perk: the device that opened the room is ad-free. Stamped by the lobby. */
-  hostAdFree: boolean
   /** Game-wide "fooled by the AI" tally. */
   stats: { totalVotes: number; wrongVotes: number }
   /**
@@ -53,7 +51,7 @@ export type GameState = {
 }
 
 export type Action =
-  | { type: 'open'; settings: Settings; hostAdFree: boolean; playam?: boolean }
+  | { type: 'open'; settings: Settings; playam?: boolean }
   | { type: 'join'; name: string }
   | { type: 'setBoss'; playerId: string | null }
   | { type: 'start' }
@@ -86,7 +84,6 @@ export function initialRoom(): GameState {
     scores: {},
     kicked: [],
     bossId: null,
-    hostAdFree: false,
     stats: { totalVotes: 0, wrongVotes: 0 },
     gameSession: null,
     startedAt: 0,
@@ -135,7 +132,7 @@ export function parseAction(raw: unknown): Action | null {
   const a = raw as Record<string, unknown>
   switch (a.type) {
     case 'open':
-      return { type: 'open', settings: cleanSettings(a.settings), hostAdFree: a.hostAdFree === true, playam: a.playam === true }
+      return { type: 'open', settings: cleanSettings(a.settings), playam: a.playam === true }
     case 'join':
       return typeof a.name === 'string' ? { type: 'join', name: a.name } : null
     case 'setBoss':
@@ -200,8 +197,6 @@ function resetForLobby(g: GameState) {
   g.stats = { totalVotes: 0, wrongVotes: 0 }
   g.startedAt = 0
   g.endedAt = 0
-  // Re-stamped from the host's entitlement when the lobby opens again.
-  g.hostAdFree = false
 }
 
 /**
@@ -230,7 +225,6 @@ export function applyAction(game: GameState, who: string, online: Set<string>, a
         return game
       }
       g.settings = action.settings
-      g.hostAdFree = action.hostAdFree
       g.playam = action.playam === true
       break
     }

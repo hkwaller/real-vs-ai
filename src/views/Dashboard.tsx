@@ -1,14 +1,13 @@
 'use client'
-import React, { useState } from 'react'
-import { useUser, useAuth, UserButton } from '@clerk/nextjs'
+import React from 'react'
+import { useUser, UserButton } from '@clerk/nextjs'
 import { useNavigate, Link } from '@/lib/router'
 import { motion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import GameLayout from '@/components/GameLayout'
 import DailyChallengeCard from '@/components/DailyChallengeCard'
-import { useAdFree } from '@/hooks/useAdFree'
 import { getDailyScores } from '@/lib/dailyChallenge'
-import { Crown, Zap, Trophy, Loader2, Plus, Calendar } from 'lucide-react'
+import { Trophy, Loader2, Plus, Calendar } from 'lucide-react'
 import { ArrowRight } from '@/components/Brand'
 
 type GameRecord = {
@@ -19,10 +18,7 @@ type GameRecord = {
 
 const Dashboard: React.FC = () => {
   const { user, isLoaded } = useUser()
-  const { getToken } = useAuth()
-  const { isAdFree, adFreeUntil, plan, subscriptionActive } = useAdFree()
   const navigate = useNavigate()
-  const [loadingAction, setLoadingAction] = useState<string | null>(null)
 
   if (!isLoaded) {
     return (
@@ -36,30 +32,11 @@ const Dashboard: React.FC = () => {
 
   if (!user) return null
 
-  const planLabel = plan ? `${plan.charAt(0).toUpperCase()}${plan.slice(1)} pass` : 'Ad-free'
-
   const gameHistory: GameRecord[] = (
     JSON.parse(localStorage.getItem('real_vs_ai_history') || '[]') as GameRecord[]
   )
     .reverse()
     .slice(0, 10)
-
-  const handleManageBilling = async () => {
-    setLoadingAction('portal')
-    try {
-      const token = await getToken()
-      const res = await fetch('/api/create-portal-session', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const data = await res.json()
-      if (data.url) window.location.href = data.url
-    } catch (err) {
-      console.error(err)
-    } finally {
-      setLoadingAction(null)
-    }
-  }
 
   return (
     <GameLayout className="max-w-4xl">
@@ -87,61 +64,6 @@ const Dashboard: React.FC = () => {
             <Plus className="w-5 h-5" strokeWidth={3} />
             New game
           </Button>
-        </motion.div>
-
-        {/* Ad-free status */}
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-          {isAdFree ? (
-            <div className="border-4 border-ink p-5 flex items-center justify-between flex-wrap gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-side-a text-ink flex items-center justify-center shrink-0">
-                  <Crown className="w-6 h-6" strokeWidth={2.5} />
-                </div>
-                <div>
-                  <p className="type-label text-xs text-text-muted mb-1">Status</p>
-                  <div className="type-display text-lg leading-none flex items-center gap-3 flex-wrap">
-                    {planLabel}
-                    <span className="type-label text-xs bg-ink text-paper px-2 py-1">
-                      Ad-free
-                    </span>
-                  </div>
-                  <p className="font-medium text-sm text-text-muted mt-1">
-                    {adFreeUntil
-                      ? `${subscriptionActive ? 'Renews' : 'Until'} ${adFreeUntil.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`
-                      : 'No ads across the game'}
-                  </p>
-                </div>
-              </div>
-              {subscriptionActive && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleManageBilling}
-                  disabled={loadingAction === 'portal'}
-                >
-                  {loadingAction === 'portal' ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : (
-                    'Manage billing'
-                  )}
-                </Button>
-              )}
-            </div>
-          ) : (
-            <div className="border-4 border-ink p-5 flex items-center justify-between flex-wrap gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 border-4 border-ink flex items-center justify-center shrink-0">
-                  <Zap className="w-6 h-6 text-ink" strokeWidth={2.5} />
-                </div>
-                <div>
-                  <p className="type-label text-xs text-text-muted mb-1">Status</p>
-                  <div className="type-display text-lg leading-none">Free plan</div>
-                  <p className="font-medium text-sm text-text-muted mt-1">No web advertising</p>
-                </div>
-              </div>
-
-            </div>
-          )}
         </motion.div>
 
         {/* Game history */}

@@ -329,12 +329,11 @@ function Controller({ code, accountName }: { code: string; accountName: string }
   const driver = useHostDriver(isHost)
   usePlayamRoom(code)
 
-  // Open (or re-open) the room with this phone's settings while it is in the lobby. Playam pays
-  // for ad-free rooms itself, so the game's own flag stays off here.
+  // Open (or re-open) the room with this phone's settings while it is in the lobby.
   const waiting = !state || state.status === 'waiting' || !state.hostId
   useEffect(() => {
     if (status !== 'connected' || !state || hostedElsewhere || !waiting) return
-    send({ type: 'open', settings, hostAdFree: false, playam: true })
+    send({ type: 'open', settings, playam: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status, !!state, hostedElsewhere, waiting, settings.rounds, settings.timeLimit, settings.revealMode])
 

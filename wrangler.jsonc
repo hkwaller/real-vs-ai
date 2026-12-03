@@ -23,7 +23,6 @@
   "vars": {
     "NEXT_PUBLIC_PARTY_HOST": "real-vs-ai-party.playam.workers.dev",
     "NEXT_PUBLIC_APP_URL": "https://realvsai.playam.app",
-    "APP_URL": "https://realvsai.playam.app",
     "PLAYAM_PLATFORM_URL": "https://platform.playam.app"
   }
 }

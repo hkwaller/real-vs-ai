@@ -8,7 +8,6 @@ import { ArrowRight, Wordmark } from '@/components/Brand';
 import { Check, Copy, Link2 } from 'lucide-react';
 import { PartyRoomProvider, hostGuestKey, usePartyRoom } from '@/hooks/usePartyRoom';
 import type { Settings as GameSettings } from '@/lib/partyRoom';
-import { useAdFree } from '@/hooks/useAdFree';
 
 /**
  * The lobby on the big screen. `readOnly` is the Playam TV during setup: it follows the
@@ -32,14 +31,12 @@ export const LobbyContent: React.FC<{ code: string; settings: GameSettings; read
   // Tapping a player promotes them to boss; tapping the boss again clears it.
   const setBoss = (id: string | null) => send({ type: 'setBoss', playerId: id });
 
-  // Claim the room with this lobby's settings. Host perk: the host's ad-free status
-  // is stamped into the room so in-game ads are suppressed for everyone.
-  const { isAdFree: hostIsAdFree } = useAdFree();
+  // Claim the room with this lobby's settings.
   useEffect(() => {
     if (readOnly || status !== 'connected' || !state || codeTaken) return;
-    send({ type: 'open', settings, hostAdFree: hostIsAdFree });
+    send({ type: 'open', settings });
     // Re-send only when the connection or entitlement changes, not on every snapshot.
-  }, [status, !!state, codeTaken, hostIsAdFree]);
+  }, [status, !!state, codeTaken]);
 
   // The game is on (started here or by the boss's phone): move the big screen over.
   useEffect(() => {

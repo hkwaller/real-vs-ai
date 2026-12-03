@@ -1,15 +1,13 @@
 /**
  * Runs a Vercel-style Node handler `(req, res)` as a Next.js route handler, so the
  * handlers moved from api/ unchanged. `req` gets method, url, headers (lower-case),
- * a parsed JSON `body` (or none with `raw: true`) and iterates the raw body, which
- * the Stripe webhook reads for its signature check.
+ * and a parsed JSON `body`.
  */
 type NodeReq = {
   method: string
   url: string
   headers: Record<string, string>
   body: unknown
-  [Symbol.asyncIterator](): AsyncIterator<Uint8Array>
 }
 type NodeRes = {
   status(code: number): NodeRes
@@ -21,11 +19,11 @@ type NodeRes = {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Handler = (req: any, res: any) => unknown
 
-export function nodeRoute(handler: Handler, { raw = false }: { raw?: boolean } = {}) {
+export function nodeRoute(handler: Handler) {
   return async (request: Request): Promise<Response> => {
     const bytes = new Uint8Array(await request.arrayBuffer())
     let body: unknown = undefined
-    if (!raw && bytes.length > 0) {
+    if (bytes.length > 0) {
       try {
         body = JSON.parse(new TextDecoder().decode(bytes))
       } catch {
@@ -38,9 +36,6 @@ export function nodeRoute(handler: Handler, { raw = false }: { raw?: boolean } =
       url: url.pathname + url.search,
       headers: Object.fromEntries([...request.headers].map(([k, v]) => [k.toLowerCase(), v])),
       body,
-      async *[Symbol.asyncIterator]() {
-        if (bytes.length) yield bytes
-      },
     }
     let status = 200
     const headers = new Headers()
