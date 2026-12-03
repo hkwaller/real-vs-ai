@@ -99,8 +99,8 @@ function Lobby({ code, name, setName, settings, setSettings }: {
             <span className="type-display text-[clamp(56px,17vw,96px)] leading-[0.78] tracking-[-0.02em]">{code}</span>
             <Label className="truncate">Join at {window.location.host}</Label>
           </div>
-          <div className="bg-paper p-2 w-[96px] aspect-square shrink-0">
-            <QRCodeSVG value={joinUrl} size={128} className="w-full h-full" bgColor="#FFFFFF" fgColor="#0E0E0E" />
+          <div className="bg-paper p-2 w-[96px] aspect-square shrink-0" role="img" aria-label={`QR code to join room ${code}`}>
+            <QRCodeSVG value={joinUrl} size={128} className="w-full h-full" bgColor="#FFFFFF" fgColor="#0E0E0E" aria-hidden="true" />
           </div>
         </div>
       </section>
