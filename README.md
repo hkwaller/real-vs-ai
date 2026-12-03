@@ -1,16 +1,21 @@
-# React + Vite
+# Real vs AI
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Two photos, one real and one AI-generated: spot the fake. A party game (a big screen plus phones) and a daily challenge, at https://realvsai.playam.app, and one of the games in the Playam app.
 
-Currently, two official plugins are available:
+- **Site:** Next.js (App Router, `src/app`) on Cloudflare Workers through OpenNext, Worker `real-vs-ai-web` (`wrangler.jsonc`). The screens in `src/views` came from the earlier Vite app and render client-side.
+- **Rooms:** PartyServer Worker `real-vs-ai-party`, see [party/README.md](party/README.md).
+- **API:** `src/app/api/*` route handlers wrap the Node-style handlers in `src/server/api` (`src/server/nodeRoute.ts`).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Develop
 
-## React Compiler
+```sh
+npm install
+npm run both        # site on http://localhost:3321, room Worker on 2221
+npm run typecheck && npm run party:check && npm run build
+```
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+`.env.local` needs the values in `.env.example`, and `party/.dev.vars` the same `PARTY_SECRET`.
 
-## Expanding the ESLint configuration
+## Deploy
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Push to `main`. `.github/workflows/cloudflare.yml` deploys the room Worker, then builds (`npm run cf:build`, public values from `cloudflare/build.production.env`) and deploys the site.

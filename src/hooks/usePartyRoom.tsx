@@ -1,3 +1,4 @@
+'use client'
 import PartySocket from 'partysocket'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Action, GameState, RoomMessage } from '@/lib/partyRoom'
@@ -51,14 +52,14 @@ const EMPTY: Snapshot = { state: null, online: [], me: null }
  * ticket from /api/party-auth; the server's snapshot is the only source of truth.
  */
 export function PartyRoomProvider({ code, guestKey, children }: { code: string; guestKey: string; children: ReactNode }) {
-  const host = import.meta.env.VITE_PARTY_HOST as string | undefined
+  const host = process.env.NEXT_PUBLIC_PARTY_HOST as string | undefined
   const [snapshot, setSnapshot] = useState<Snapshot>(EMPTY)
   const [status, setStatus] = useState<RoomStatus>(host ? 'connecting' : 'disconnected')
   const socket = useRef<PartySocket | null>(null)
 
   useEffect(() => {
     if (!host) {
-      console.error('VITE_PARTY_HOST is not set, so multiplayer cannot connect.')
+      console.error('NEXT_PUBLIC_PARTY_HOST is not set, so multiplayer cannot connect.')
       return
     }
     let alive = true

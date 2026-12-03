@@ -12,8 +12,8 @@ Multiplayer runs on PartyServer on Cloudflare Workers, the same setup as our oth
 ## Local development
 
 1. Generate a secret with `openssl rand -hex 32`. Put the same `PARTY_SECRET` in `.env.local` and `party/.dev.vars`. Git ignores both files.
-2. Set `VITE_PARTY_HOST=localhost:1999` in `.env.local`.
-3. Run `npm run party:dev` (Worker on port 1999) and `npm run dev` in separate terminals. In dev, Vite serves `/api/party-auth` itself (see `partyAuthDev` in `vite.config.js`). `npm run dev:api` (`vercel dev`) works too.
+2. Set `NEXT_PUBLIC_PARTY_HOST=localhost:2221` in `.env.local`.
+3. Run `npm run both` (site on 3321, Worker on 2221).
 4. Open the lobby in one tab and join from another. Play a full game, reload both mid-round, try the boss controls and the kick.
 
 ## Validation
@@ -29,7 +29,6 @@ npx wrangler deploy --dry-run --config party/wrangler.jsonc --outdir /tmp/real-v
 
 1. Deploy the Worker with `npm run party:deploy` on the Playam Cloudflare account. It is named `real-vs-ai-party`.
 2. Run `npx wrangler secret put PARTY_SECRET --config party/wrangler.jsonc` and enter a new secret.
-3. In Vercel, set `PARTY_SECRET` (the same value) and `VITE_PARTY_HOST=real-vs-ai-party.playam.workers.dev`.
-4. `vercel.json` runs `npm run vercel-build`. On production builds that script checks the Worker types, builds the site and runs `party:deploy`. It needs `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in Vercel's Production environment, and fails the build if they are missing. Preview and local builds never deploy the Worker.
+3. The site is the `real-vs-ai-web` Worker (Next.js through OpenNext, `wrangler.jsonc`) on `realvsai.playam.app`. Pushing to `main` runs `.github/workflows/cloudflare.yml`: tests, the room Worker, then the site. Secrets for both Workers come from `playam/scripts/sync-secrets.mjs`.
 
-The Worker goes live before Vercel publishes the frontend, so keep Worker changes compatible with clients and rooms that are already running. A Vercel rollback does not roll back Cloudflare.
+The room Worker goes live before the site, so keep Worker changes compatible with clients and rooms that are already running.

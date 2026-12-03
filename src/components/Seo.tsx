@@ -1,17 +1,15 @@
-import { Helmet } from '@dr.pogodin/react-helmet'
+import type { Metadata } from 'next'
 
 /**
- * Per-route document metadata via Helmet.
- *
- * Helmet reconciles head tags through its own `data-rh` markers, so the tags
- * baked into the prerendered HTML (see vite.config.js) are taken over - not
- * duplicated - when the client mounts. It also swaps tags cleanly on SPA
- * navigation. One <Seo> per page = a single source of truth.
+ * Per-route document metadata. Each route file in src/app exports
+ * `metadata = seoMetadata({...})`; Next renders it into the server HTML.
+ * The <Seo> component the Vite pages rendered is now a no-op kept so the
+ * pages did not have to change.
  */
 
-const SITE_URL = 'https://realvsai.playam.app'
-const SITE_NAME = 'Real or AI'
-const DEFAULT_DESCRIPTION =
+export const SITE_URL = 'https://realvsai.playam.app'
+export const SITE_NAME = 'Real or AI'
+export const DEFAULT_DESCRIPTION =
   'Two photos, one is real and one is AI-generated. You get 15 seconds to spot the fake. Free multiplayer party game plus a new daily challenge - no account needed to play.'
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`
 
@@ -28,40 +26,26 @@ export interface SeoProps {
   type?: 'website' | 'article'
 }
 
-export default function Seo({
+export function seoMetadata({
   title,
   description = DEFAULT_DESCRIPTION,
   path = '/',
   image = DEFAULT_IMAGE,
   noindex = false,
   type = 'website',
-}: SeoProps) {
+}: SeoProps): Metadata {
   const url = `${SITE_URL}${path}`
   const img = image.startsWith('http') ? image : `${SITE_URL}${image}`
+  return {
+    title: { absolute: title },
+    description,
+    alternates: { canonical: url },
+    robots: noindex ? { index: false, follow: false } : undefined,
+    openGraph: { type, siteName: SITE_NAME, title, description, url, images: [{ url: img, width: 1200, height: 630, alt: title }] },
+    twitter: { card: 'summary_large_image', title, description, images: [img] },
+  }
+}
 
-  return (
-    <Helmet>
-      <title>{title}</title>
-      <meta name="description" content={description} />
-      <link rel="canonical" href={url} />
-      {noindex && <meta name="robots" content="noindex, nofollow" />}
-
-      {/* Open Graph */}
-      <meta property="og:type" content={type} />
-      <meta property="og:site_name" content={SITE_NAME} />
-      <meta property="og:title" content={title} />
-      <meta property="og:description" content={description} />
-      <meta property="og:url" content={url} />
-      <meta property="og:image" content={img} />
-      <meta property="og:image:width" content="1200" />
-      <meta property="og:image:height" content="630" />
-      <meta property="og:image:alt" content={title} />
-
-      {/* Twitter */}
-      <meta name="twitter:card" content="summary_large_image" />
-      <meta name="twitter:title" content={title} />
-      <meta name="twitter:description" content={description} />
-      <meta name="twitter:image" content={img} />
-    </Helmet>
-  )
+export default function Seo(_props: SeoProps) {
+  return null
 }

@@ -27,3 +27,7 @@ dist-ssr
 # Cloudflare party worker
 .dev.vars
 .wrangler/
+.next/
+.open-next/
+next-env.d.ts
+.wrangler/

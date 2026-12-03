@@ -1,0 +1,5 @@
+import { ClientOnly } from "@/app/ClientOnly"
+import CreateGame from '@/views/CreateGame'
+import { seoMetadata } from '@/components/Seo'
+export const metadata = seoMetadata({ title: 'Create a game - Real or AI', path: '/create', noindex: true })
+export default function Page() { return <ClientOnly><CreateGame /></ClientOnly> }

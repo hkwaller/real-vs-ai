@@ -1,4 +1,5 @@
-import { useUser } from '@clerk/react'
+'use client'
+import { useUser } from '@clerk/nextjs'
 import { isAdFree, adFreeUntilDate, type AdFreePublicMetadata } from '@/lib/entitlement'
 
 /**

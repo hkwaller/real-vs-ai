@@ -1,0 +1,29 @@
+// The Next.js site on Cloudflare (OpenNext). NOT the room Worker: that one is party/wrangler.jsonc
+// (real-vs-ai-party). Deploy: `npm run cf:build && npx opennextjs-cloudflare deploy`
+// (CI: .github/workflows/cloudflare.yml on push to main). Secrets come from
+// playam/scripts/sync-secrets.mjs (web=real-vs-ai-web) and persist across deploys.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "real-vs-ai-web",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "routes": [{ "pattern": "realvsai.playam.app", "custom_domain": true }],
+  "services": [
+    // Self-reference so OpenNext can call its own Worker (route revalidation / caching).
+    { "binding": "WORKER_SELF_REFERENCE", "service": "real-vs-ai-web" },
+    // The room Worker, reached in-network for server-to-server room reads (room-policy, game-summary).
+    { "binding": "PARTY", "service": "real-vs-ai-party" }
+  ],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": true },
+  // Plain (non-secret) runtime vars. Secrets go in with `wrangler secret bulk`.
+  "vars": {
+    "NEXT_PUBLIC_PARTY_HOST": "real-vs-ai-party.playam.workers.dev",
+    "NEXT_PUBLIC_APP_URL": "https://realvsai.playam.app",
+    "APP_URL": "https://realvsai.playam.app",
+    "PLAYAM_PLATFORM_URL": "https://platform.playam.app"
+  }
+}
