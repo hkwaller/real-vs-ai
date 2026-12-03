@@ -5,7 +5,9 @@ const baseUrl =
   process.env.APP_URL ||
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3321')
 
-const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY })
+// Created on first use: secrets are not there at build time, and on Workers they arrive with the request.
+let _clerk
+const clerk = new Proxy({}, { get: (_, key) => (_clerk ??= createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY }))[key] })
 
 // Resolve the caller from their Clerk session token - never trust ids in the body.
 async function getAuthedUser(req) {
@@ -34,7 +36,9 @@ export default async function handler(req, res) {
   }
   const userEmail = primaryEmail(user)
 
-  const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
+  // Created on first use: secrets are not there at build time, and on Workers they arrive with the request.
+let _stripe
+const stripe = new Proxy({}, { get: (_, key) => (_stripe ??= new Stripe(process.env.STRIPE_SECRET_KEY))[key] })
 
   // Prefer the customer id cached on the Clerk user; fall back to email lookup.
   let customerId = user.privateMetadata?.stripeCustomerId

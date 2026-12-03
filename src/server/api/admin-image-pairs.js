@@ -445,7 +445,7 @@ export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' })
   if (!await hasAdminSession(req)) return res.status(403).json({ error: 'Admins only' })
 
-  const url = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY
   if (!url || !key) return res.status(503).json({ error: 'Supabase administration is not configured.' })
   const db = createClient(url, key, { auth: { persistSession: false } })

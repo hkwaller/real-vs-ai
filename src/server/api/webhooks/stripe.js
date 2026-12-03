@@ -1,8 +1,12 @@
 import Stripe from 'stripe'
 import { createClerkClient } from '@clerk/backend'
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
-const clerk = createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY })
+// Created on first use: secrets are not there at build time, and on Workers they arrive with the request.
+let _stripe
+const stripe = new Proxy({}, { get: (_, key) => (_stripe ??= new Stripe(process.env.STRIPE_SECRET_KEY))[key] })
+// Created on first use: secrets are not there at build time, and on Workers they arrive with the request.
+let _clerk
+const clerk = new Proxy({}, { get: (_, key) => (_clerk ??= createClerkClient({ secretKey: process.env.CLERK_SECRET_KEY }))[key] })
 
 // Node runtime + raw body - a parsed body breaks signature verification.
 
