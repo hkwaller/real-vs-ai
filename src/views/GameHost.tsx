@@ -11,45 +11,22 @@ import {
 } from '@/components/ui/dialog'
 import { ArrowRight, NameBlock, ReplayIcon, Wordmark } from '@/components/Brand'
 import CountdownRing from '@/components/CountdownRing'
-import { getImageUrls } from '@/lib/dailyChallenge'
-import { supabase } from '@/lib/supabase'
+import { useHostDriver } from '@/hooks/useHostDriver'
 import { Users, UserX, X, Loader2 } from 'lucide-react'
 import { PartyRoomProvider, hostGuestKey, usePartyRoom } from '@/hooks/usePartyRoom'
-import { correctChoiceOf, type RoundData } from '@/lib/partyRoom'
+import type { PublicRound } from '@/lib/roomView'
 
-async function listFolder(folder: 'real' | 'ai'): Promise<string[]> {
-  const names: string[] = []
-  const PAGE = 1000
-  for (let offset = 0; ; offset += PAGE) {
-    const { data, error } = await supabase.storage.from('real-vs-ai').list(folder, { limit: PAGE, offset })
-    if (error || !data) break
-    for (const f of data) {
-      if (!f.name.startsWith('.') && f.name !== '.emptyFolderPlaceholder') names.push(f.name)
-    }
-    if (data.length < PAGE) break
-  }
-  return names
-}
-
-/** Filenames present in both real/ and ai/, so a half-uploaded pair never reaches a game. */
-async function listPairedFilenames(): Promise<string[]> {
-  const [real, ai] = await Promise.all([listFolder('real'), listFolder('ai')])
-  const aiSet = new Set(ai)
-  return real.filter((name) => aiSet.has(name))
-}
-
-const GameHostContent: React.FC<{ code: string }> = ({ code }) => {
+/**
+ * The big screen. `readOnly` is the Playam TV (and a paired computer): it draws the same room
+ * from a display socket and never acts, times or navigates.
+ */
+export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = ({ code, readOnly = false }) => {
   const navigate = useNavigate()
-  // The countdown belongs to one round, so a fresh round never sees the last one's 0.
-  const [timer, setTimer] = useState<{ roundId: string | null; left: number }>({ roundId: null, left: 0 })
-  const timeLeft = timer.left
   const [showPlayersModal, setShowPlayersModal] = useState(false)
   const [confirmKickId, setConfirmKickId] = useState<string | null>(null)
-  const [isReplacing, setIsReplacing] = useState(false)
-  const initRunningRef = useRef(false)
 
-  const { state, online, me, status, send } = usePartyRoom()
-  const isHost = !!state && !!me && state.hostId === me
+  const { state, online, me, status, send, clockOffset } = usePartyRoom()
+  const isHost = !readOnly && !!state && !!me && state.hostId === me
 
   const roundsStorage = state?.rounds ?? null
   const currentRoundIndex = state?.roundIndex ?? 0
@@ -59,13 +36,15 @@ const GameHostContent: React.FC<{ code: string }> = ({ code }) => {
   const bossPlayerId = state?.bossId ?? null
   const showResult = state?.revealed ?? false
 
-  const currentRound: RoundData | null = roundsStorage?.[currentRoundIndex] ?? null
+  const currentRound: PublicRound | null = roundsStorage?.[currentRoundIndex] ?? null
 
   const votes = useMemo(() => {
     const map: Record<string, 'A' | 'B'> = {}
-    for (const [pid, v] of Object.entries(state?.votes ?? {})) map[pid] = v.choice
+    for (const [pid, v] of Object.entries(state?.votes ?? {})) if (v.choice) map[pid] = v.choice
     return map
   }, [state?.votes])
+
+  const { timeLeft, revealResult, nextRound, handleSkipPicture, isReplacing } = useHostDriver(isHost)
 
   const players = useMemo(() => {
     if (!state) return []
@@ -74,83 +53,6 @@ const GameHostContent: React.FC<{ code: string }> = ({ code }) => {
       .sort((a, b) => b.score - a.score)
   }, [state?.players, state?.scores])
 
-  const fetchReplacementImage = async (): Promise<RoundData | null> => {
-    const validFiles = await listPairedFilenames()
-    if (validFiles.length === 0) return null
-
-    const usedNames = new Set(
-      (roundsStorage ?? []).map((r) => r.realImageUrl.split('/real/').pop() ?? ''),
-    )
-    const available = validFiles.filter((name) => !usedNames.has(name))
-    const pool = available.length > 0 ? available : validFiles
-
-    const name = pool[Math.floor(Math.random() * pool.length)]
-    const { realUrl, aiUrl } = getImageUrls(name)
-    return { id: crypto.randomUUID(), realImageUrl: realUrl, aiImageUrl: aiUrl }
-  }
-
-  const handleSkipPicture = async () => {
-    setIsReplacing(true)
-    const round = currentRoundIndex
-    const newRound = await fetchReplacementImage()
-    if (newRound) send({ type: 'swap', round, data: newRound })
-    setIsReplacing(false)
-  }
-
-  const generateRoundsAsync = async (count: number): Promise<RoundData[]> => {
-    const validFiles = await listPairedFilenames()
-
-    if (validFiles.length > 0) {
-      const today = new Date().toISOString().split('T')[0]
-      const history = JSON.parse(
-        localStorage.getItem('real_vs_ai_shown_images') || '{"date": "", "images": []}',
-      )
-
-      let availableFiles = validFiles
-      if (history.date === today) {
-        availableFiles = validFiles.filter((name) => !history.images.includes(name))
-      }
-
-      if (availableFiles.length < count) {
-        availableFiles = validFiles
-      }
-
-      const shuffled = availableFiles.sort(() => 0.5 - Math.random())
-      const selected = []
-      for (let i = 0; i < count; i++) {
-        selected.push(shuffled[i % shuffled.length])
-      }
-
-      let hist = history
-      if (hist.date !== today) hist = { date: today, images: [] }
-      hist.images = [...new Set([...hist.images, ...selected])]
-      localStorage.setItem('real_vs_ai_shown_images', JSON.stringify(hist))
-
-      return selected.map((name) => {
-        const { realUrl, aiUrl } = getImageUrls(name)
-        return { id: crypto.randomUUID(), realImageUrl: realUrl, aiImageUrl: aiUrl }
-      })
-    }
-    return Array.from({ length: count }).map((_, i) => ({
-      id: crypto.randomUUID(),
-      realImageUrl: `https://picsum.photos/seed/real${i}/800/600`,
-      aiImageUrl: `https://picsum.photos/seed/ai${i}/800/600?blur=2`,
-    }))
-  }
-
-  // The game has started (here or from the boss's phone) but has no pairs yet:
-  // this screen picks them and hands them to the room.
-  const needsRounds = isHost && status === 'connected' && gameStatus === 'playing' && roundsStorage?.length === 0
-  useEffect(() => {
-    if (!needsRounds || !settings || initRunningRef.current) return
-    initRunningRef.current = true
-    generateRoundsAsync(settings.rounds)
-      .then((rounds) => send({ type: 'setRounds', rounds }))
-      .finally(() => {
-        initRunningRef.current = false
-      })
-  }, [needsRounds])
-
   // Back in the lobby state (a reload after "Play again"): go to the lobby.
   useEffect(() => {
     if (isHost && gameStatus === 'waiting') {
@@ -158,47 +60,19 @@ const GameHostContent: React.FC<{ code: string }> = ({ code }) => {
     }
   }, [isHost, gameStatus])
 
-  const prevRoundIdRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (!currentRound || currentRound.id === prevRoundIdRef.current) return
-    prevRoundIdRef.current = currentRound.id
-    setTimer({ roundId: currentRound.id, left: settings?.timeLimit ?? 15 })
-    preloadNextRound(currentRoundIndex + 1)
-  }, [currentRound?.id])
-
-  // Everyone still connected has voted (the server also checks this on each vote).
-  useEffect(() => {
-    if (!state || showResult || !currentRound) return
-    const present = state.players.filter((p) => online.has(p.id) || state.votes[p.id])
-    if (present.length > 0 && present.every((p) => state.votes[p.id])) {
-      const timeout = setTimeout(() => revealResultRef.current(), 500)
-      return () => clearTimeout(timeout)
-    }
-  }, [state, online, showResult, currentRound])
-
-  const timerIsLive = !!currentRound && timer.roundId === currentRound.id
-  useEffect(() => {
-    if (!timerIsLive || showResult) return
-    if (timeLeft > 0) {
-      const interval = setInterval(() => setTimer((t) => ({ ...t, left: Math.max(0, t.left - 1) })), 1000)
-      return () => clearInterval(interval)
-    }
-    // Re-runs on reconnect, so a reveal sent while the socket was down is retried.
-    revealResultRef.current()
-  }, [timeLeft, showResult, timerIsLive, status])
-
   const revealResultRef = useRef<() => void>(() => {})
   useEffect(() => {
+    if (readOnly) return
     const handler = (e: KeyboardEvent) => {
       if (e.code === 'Space') revealResultRef.current()
     }
     document.addEventListener('keydown', handler)
     return () => document.removeEventListener('keydown', handler)
-  }, [])
+  }, [readOnly])
 
   // History save when the game ends.
   useEffect(() => {
-    if (gameStatus !== 'finished') return
+    if (readOnly || gameStatus !== 'finished') return
     if (players.length > 0) {
       const history = JSON.parse(localStorage.getItem('real_vs_ai_history') || '[]')
       if (!history.some((h: { gameId: string }) => h.gameId === code)) {
@@ -208,23 +82,6 @@ const GameHostContent: React.FC<{ code: string }> = ({ code }) => {
     }
   }, [gameStatus])
 
-  const preloadNextRound = (nextIndex: number) => {
-    const nextRound = roundsStorage?.[nextIndex]
-    if (nextRound) {
-      const img1 = new Image()
-      img1.src = nextRound.realImageUrl
-      const img2 = new Image()
-      img2.src = nextRound.aiImageUrl
-    }
-  }
-
-  // The server scores the round from its own clock; carrying the round index makes
-  // a repeat (timer + Space + all-voted) harmless.
-  const revealResult = () => {
-    if (showResult || !currentRound) return
-    send({ type: 'reveal', round: currentRoundIndex })
-  }
-
   revealResultRef.current = revealResult
 
   const handleKickPlayer = (id: string) => {
@@ -232,9 +89,8 @@ const GameHostContent: React.FC<{ code: string }> = ({ code }) => {
     setConfirmKickId(null)
   }
 
-  const nextRound = () => send({ type: 'next', round: currentRoundIndex })
 
-  if (state && me && state.hostId && !isHost) {
+  if (!readOnly && state && me && state.hostId && !isHost) {
     return (
       <main className="min-h-dvh bg-side-a text-ink px-6 md:px-14 py-10 flex flex-col justify-center gap-8">
         <span className="type-label text-[clamp(14px,1.3vw,20px)]">Party code {code}</span>
@@ -338,6 +194,7 @@ const GameHostContent: React.FC<{ code: string }> = ({ code }) => {
               </>
             )}
           </span>
+          {!readOnly && (<>
           <Button variant="paper" className="h-[112px] px-10 text-[28px] rounded-none" onClick={() => navigate('/')}>
             Back home
           </Button>
@@ -356,6 +213,7 @@ const GameHostContent: React.FC<{ code: string }> = ({ code }) => {
           >
             Play again <ReplayIcon />
           </Button>
+          </>)}
         </footer>
         {/* Results screen - banner allowed. Popunder is player-device only, not
             fired on this shared host display. */}
@@ -363,10 +221,10 @@ const GameHostContent: React.FC<{ code: string }> = ({ code }) => {
     )
   }
 
-  const correctChoice = correctChoiceOf(currentRound)
-  const isRealLeft = correctChoice === 'A'
-  const leftImage = isRealLeft ? currentRound.realImageUrl : currentRound.aiImageUrl
-  const rightImage = isRealLeft ? currentRound.aiImageUrl : currentRound.realImageUrl
+  // Which side was real arrives with the reveal; before it, the screen doesn't know either.
+  const correctChoice = state?.revealed && state.result?.round === currentRoundIndex ? state.result.correctChoice : null
+  const leftImage = currentRound.a
+  const rightImage = currentRound.b
 
   const totalPlayers = storedPlayers?.length ?? 0
   const votedCount = Object.keys(votes).length
@@ -586,9 +444,11 @@ const GameHostContent: React.FC<{ code: string }> = ({ code }) => {
                 {bossName} can move on too
               </span>
             )}
-            <Button className="h-[112px] px-6 sm:px-11 text-[clamp(20px,2vw,30px)]" onClick={nextRound}>
-              {currentRoundIndex + 1 >= totalRounds ? 'See results' : 'Next round'} <ArrowRight />
-            </Button>
+            {!readOnly && (
+              <Button className="h-[112px] px-6 sm:px-11 text-[clamp(20px,2vw,30px)]" onClick={nextRound}>
+                {currentRoundIndex + 1 >= totalRounds ? 'See results' : 'Next round'} <ArrowRight />
+              </Button>
+            )}
           </>
         ) : (
           <>
@@ -608,10 +468,10 @@ const GameHostContent: React.FC<{ code: string }> = ({ code }) => {
                 ))}
               </div>
               <span className={`type-label text-[clamp(14px,1.3vw,20px)] truncate ${bossName ? '' : 'max-sm:hidden'}`}>
-                {bossName ? `${bossName} is the boss` : 'Space reveals early'}
+                {bossName ? `${bossName} is the boss` : readOnly ? `Party code ${code}` : 'Space reveals early'}
               </span>
             </div>
-            <div className="flex items-center gap-3 shrink-0 pr-[clamp(16px,3.5vw,56px)]">
+            {!readOnly && <div className="flex items-center gap-3 shrink-0 pr-[clamp(16px,3.5vw,56px)]">
               {ManagePlayers}
               <Button variant="outline" className="text-paper h-12 text-base px-4" onClick={handleSkipPicture} disabled={isReplacing}>
                 {isReplacing ? <Loader2 className="animate-spin" /> : <ReplayIcon />}
@@ -622,7 +482,7 @@ const GameHostContent: React.FC<{ code: string }> = ({ code }) => {
                   Reveal
                 </Button>
               )}
-            </div>
+            </div>}
           </>
         )}
       </footer>

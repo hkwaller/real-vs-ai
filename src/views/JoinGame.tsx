@@ -1,19 +1,22 @@
 'use client'
 import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from '@/lib/router'
+import { parseRoomCode, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '@/lib/playam-room-code'
 import { Button } from '@/components/ui/button'
 import { ArrowRight, NameBlock, NO_EMOJI, Wordmark } from '@/components/Brand'
 import Seo from '@/components/Seo'
 import { Loader2 } from 'lucide-react'
 import { newGuestKey } from '@/hooks/usePartyRoom'
 
-const CODE_LEN = 4
+const CODE_LEN = ROOM_CODE_LENGTH
+// Only the shared room-code consonants (playam docs/ROOM_CODES.md).
+const NOT_CODE_LETTER = new RegExp(`[^${ROOM_CODE_ALPHABET}]`, 'g')
 
 const JoinGame: React.FC = () => {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
 
-  const initialCode = (searchParams.get('code') || '').toUpperCase().slice(0, CODE_LEN)
+  const initialCode = parseRoomCode(searchParams.get('code') || '') ?? ''
   const [cells, setCells] = useState<string[]>(() => {
     const arr = Array(CODE_LEN).fill('')
     for (let i = 0; i < initialCode.length; i++) arr[i] = initialCode[i]
@@ -21,6 +24,7 @@ const JoinGame: React.FC = () => {
   })
   const [name, setName] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   const inputsRef = useRef<(HTMLInputElement | null)[]>([])
 
@@ -35,7 +39,7 @@ const JoinGame: React.FC = () => {
     const char = raw
       .slice(-1)
       .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '')
+      .replace(NOT_CODE_LETTER, '')
     setCells((prev) => {
       const next = [...prev]
       next[index] = char
@@ -55,7 +59,7 @@ const JoinGame: React.FC = () => {
     const text = e.clipboardData
       .getData('text')
       .toUpperCase()
-      .replace(/[^A-Z0-9]/g, '')
+      .replace(NOT_CODE_LETTER, '')
       .slice(0, CODE_LEN)
     if (!text) return
     const arr = Array(CODE_LEN).fill('')
@@ -64,15 +68,29 @@ const JoinGame: React.FC = () => {
     inputsRef.current[Math.min(text.length, CODE_LEN - 1)]?.focus()
   }
 
-  const handleJoin = () => {
-    if (!valid) return
+  const handleJoin = async () => {
+    const room = parseRoomCode(code)
+    if (!valid || !room) {
+      setError('No party with that code. Check the big screen.')
+      return
+    }
     setLoading(true)
+    setError(null)
+    const key = newGuestKey()
+    // Ask before taking a seat, so a mistyped code says so here.
+    const check = await fetch('/api/party-auth', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ room, key }),
+    }).catch(() => null)
+    if (check?.status === 404) {
+      setLoading(false)
+      setError('No party with that code. Check the big screen.')
+      return
+    }
     const playerId = crypto.randomUUID()
-    localStorage.setItem(
-      `rvai_player_${playerId}`,
-      JSON.stringify({ name: name.trim(), emoji: NO_EMOJI, key: newGuestKey() }),
-    )
-    navigate(`/play/${code}?pid=${playerId}`)
+    localStorage.setItem(`rvai_player_${playerId}`, JSON.stringify({ name: name.trim(), emoji: NO_EMOJI, key }))
+    navigate(`/play/${room}?pid=${playerId}`)
   }
 
   return (
@@ -135,6 +153,11 @@ const JoinGame: React.FC = () => {
             <NameBlock name={name.trim() || 'Your name'} tone="blue" className="self-start" />
           </div>
 
+          {error && (
+            <p role="alert" className="font-semibold text-lg text-ink bg-side-a-tint px-3 py-2">
+              {error}
+            </p>
+          )}
           <div className="mt-auto pt-8">
             <Button
               variant="ink"

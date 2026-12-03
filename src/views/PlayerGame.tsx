@@ -3,6 +3,7 @@
 // Consult playam-monetization.monetizationBreakReached; no ad SDK or event is invoked here.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useNavigate, useSearchParams } from '@/lib/router'
+import { trackGame } from '@/lib/playam-analytics'
 import { Button } from '@/components/ui/button'
 import { ArrowRight } from '@/components/Brand'
 import CountdownRing from '@/components/CountdownRing'
@@ -22,7 +23,7 @@ const PlayerGameContent: React.FC<{
 }> = ({ pid, playerName }) => {
   const navigate = useNavigate()
   const { code } = useParams<{ code: string }>()
-  const { state, me, status, send } = usePartyRoom()
+  const { state, me, status, send, clockOffset } = usePartyRoom()
   const playerId = me ?? ''
   // Shown the moment the phone is tapped; the room's copy takes over when it lands.
   // Keyed by round so a tap can never carry over into the next round.
@@ -65,6 +66,11 @@ const PlayerGameContent: React.FC<{
     send({ type: 'join', name: playerName })
   }, [status, state, me, inRoom, kicked])
 
+  // Counted once per seat and game, when the room has accepted the join.
+  useEffect(() => {
+    if (inRoom && code) trackGame('player_joined', { mode: 'multiplayer' }, `${code}:${state?.gameSession ?? ''}`)
+  }, [inRoom, code, state?.gameSession])
+
   // Removed by the host: forget this seat and go back to the join screen.
   useEffect(() => {
     if (!kicked) return
@@ -72,10 +78,11 @@ const PlayerGameContent: React.FC<{
     navigate('/join')
   }, [kicked])
 
-  // Countdown - resets when round changes
+  // Countdown on the server's clock (it scores from the same clock); resets when the round changes.
+  const roundStartedAt = state?.roundStartedAt ?? 0
   useEffect(() => {
-    roundStartTimeRef.current = Date.now()
-    setTimeRemaining(timeLimit)
+    roundStartTimeRef.current = roundStartedAt ? roundStartedAt - clockOffset : Date.now()
+    setTimeRemaining(Math.max(0, Math.ceil(timeLimit - (Date.now() - roundStartTimeRef.current) / 1000)))
     setBossCommandSent(false)
 
     const interval = setInterval(() => {
@@ -83,7 +90,7 @@ const PlayerGameContent: React.FC<{
       setTimeRemaining(Math.max(0, Math.ceil(timeLimit - elapsed)))
     }, 250)
     return () => clearInterval(interval)
-  }, [currentRound?.id, timeLimit])
+  }, [currentRound?.id, timeLimit, roundStartedAt, clockOffset])
 
   // A boss command that the room refused (or that raced the host) unlocks the button.
   useEffect(() => {
@@ -128,6 +135,22 @@ const PlayerGameContent: React.FC<{
   const myScore = state?.scores[playerId] ?? 0
 
   const upperName = playerName.toUpperCase()
+  // Rooms hosted from the Playam app may have no TV: every phone shows the pair then.
+  const pictures = !!state?.playam && !!currentRound?.a && !!currentRound?.b
+
+  if (status === 'missing') {
+    return (
+      <main className="screen-phone bg-side-a text-ink">
+        <div className="flex-1 flex flex-col justify-center gap-5 px-6">
+          <h1 className="type-display text-[52px] leading-[0.9]">No party with that code.</h1>
+          <p className="font-semibold text-lg leading-snug">Check the code on the big screen, or the party has ended.</p>
+        </div>
+        <Button variant="ink" size="bar" onClick={() => navigate('/join')}>
+          Try another code <ArrowRight />
+        </Button>
+      </main>
+    )
+  }
   const metaLine = `${upperName} · ${myScore} PTS`
   const roundLine = `ROUND ${currentRoundIndex + 1}/${totalRounds}`
 
@@ -316,7 +339,7 @@ const PlayerGameContent: React.FC<{
         type="button"
         onClick={() => handleVote('A')}
         aria-label="Vote A"
-        className="flex-1 bg-side-a text-ink flex flex-col justify-between px-6 pb-7 text-left active:brightness-[0.88]"
+        className="flex-1 min-h-0 bg-side-a text-ink flex flex-col justify-between px-6 pb-7 text-left active:brightness-[0.88]"
         style={{ paddingTop: 'max(24px, env(safe-area-inset-top, 0px))' }}
       >
         <span className="flex flex-col gap-4 w-full">
@@ -329,7 +352,12 @@ const PlayerGameContent: React.FC<{
           </span>
           <span className="type-display text-[30px] leading-[0.95]">Which one's real?</span>
         </span>
-        <span className="type-display self-end text-[clamp(150px,50vw,220px)] leading-[0.74] tracking-[-0.04em]">
+        {pictures && (
+          <span className="flex-1 min-h-0 w-full flex items-center justify-start py-3">
+            <img src={currentRound.a} alt="Photo A" className="max-h-full max-w-[78%] object-contain" />
+          </span>
+        )}
+        <span className={`type-display self-end leading-[0.74] tracking-[-0.04em] ${pictures ? 'text-[clamp(72px,22vw,110px)]' : 'text-[clamp(150px,50vw,220px)]'}`}>
           A
         </span>
       </button>
@@ -337,10 +365,15 @@ const PlayerGameContent: React.FC<{
         type="button"
         onClick={() => handleVote('B')}
         aria-label="Vote B"
-        className="flex-1 bg-side-b text-paper flex flex-col justify-between px-6 pt-7 text-left active:brightness-[0.88] on-dark"
+        className="flex-1 min-h-0 bg-side-b text-paper flex flex-col justify-between px-6 pt-7 text-left active:brightness-[0.88] on-dark"
         style={{ paddingBottom: 'max(28px, env(safe-area-inset-bottom, 0px))' }}
       >
-        <span className="type-display text-[clamp(150px,50vw,220px)] leading-[0.74] tracking-[-0.04em]">B</span>
+        <span className={`type-display leading-[0.74] tracking-[-0.04em] ${pictures ? 'text-[clamp(72px,22vw,110px)]' : 'text-[clamp(150px,50vw,220px)]'}`}>B</span>
+        {pictures && (
+          <span className="flex-1 min-h-0 w-full flex items-center justify-end py-3">
+            <img src={currentRound.b} alt="Photo B" className="max-h-full max-w-[78%] object-contain" />
+          </span>
+        )}
         <span className="type-label text-[15px] self-end">Faster scores more</span>
       </button>
       <CountdownRing

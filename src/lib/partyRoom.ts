@@ -40,10 +40,20 @@ export type GameState = {
   hostAdFree: boolean
   /** Game-wide "fooled by the AI" tally. */
   stats: { totalVotes: number; wrongVotes: number }
+  /**
+   * The room generation Playam's ads and history key on. The Worker sets a new one on every
+   * `start` (never per round), so a code reused later never matches an old generation.
+   */
+  gameSession: string | null
+  /** Server times (ms) the current game started and finished; 0 until then. */
+  startedAt: number
+  endedAt: number
+  /** Opened by the host's phone in the Playam app: phones show the pair too, a TV is optional. */
+  playam: boolean
 }
 
 export type Action =
-  | { type: 'open'; settings: Settings; hostAdFree: boolean }
+  | { type: 'open'; settings: Settings; hostAdFree: boolean; playam?: boolean }
   | { type: 'join'; name: string }
   | { type: 'setBoss'; playerId: string | null }
   | { type: 'start' }
@@ -54,7 +64,6 @@ export type Action =
   | { type: 'kick'; playerId: string }
   | { type: 'rematch' }
 
-export type RoomMessage = { type: 'state'; state: GameState; online: string[]; me: string }
 
 export const DEFAULT_SETTINGS: Settings = { rounds: 10, timeLimit: 15, revealMode: 'instant' }
 export const GRACE_PERIOD = 3
@@ -79,6 +88,10 @@ export function initialRoom(): GameState {
     bossId: null,
     hostAdFree: false,
     stats: { totalVotes: 0, wrongVotes: 0 },
+    gameSession: null,
+    startedAt: 0,
+    endedAt: 0,
+    playam: false,
   }
 }
 
@@ -122,7 +135,7 @@ export function parseAction(raw: unknown): Action | null {
   const a = raw as Record<string, unknown>
   switch (a.type) {
     case 'open':
-      return { type: 'open', settings: cleanSettings(a.settings), hostAdFree: a.hostAdFree === true }
+      return { type: 'open', settings: cleanSettings(a.settings), hostAdFree: a.hostAdFree === true, playam: a.playam === true }
     case 'join':
       return typeof a.name === 'string' ? { type: 'join', name: a.name } : null
     case 'setBoss':
@@ -185,6 +198,8 @@ function resetForLobby(g: GameState) {
   g.result = null
   g.scores = Object.fromEntries(g.players.map((p) => [p.id, 0]))
   g.stats = { totalVotes: 0, wrongVotes: 0 }
+  g.startedAt = 0
+  g.endedAt = 0
   // Re-stamped from the host's entitlement when the lobby opens again.
   g.hostAdFree = false
 }
@@ -216,10 +231,12 @@ export function applyAction(game: GameState, who: string, online: Set<string>, a
       }
       g.settings = action.settings
       g.hostAdFree = action.hostAdFree
+      g.playam = action.playam === true
       break
     }
     case 'join': {
-      if (who === g.hostId || g.kicked.includes(who)) return game
+      // The Playam host plays from the same phone it hosts on; the web big screen never joins.
+      if (g.kicked.includes(who)) return game
       const name = action.name.trim().slice(0, MAX_NAME) || 'Player'
       const existing = g.players.find((p) => p.id === who)
       if (existing) {
@@ -244,6 +261,8 @@ export function applyAction(game: GameState, who: string, online: Set<string>, a
       g.rounds = []
       g.roundIndex = 0
       g.stats = { totalVotes: 0, wrongVotes: 0 }
+      g.startedAt = now
+      g.endedAt = 0
       newRound(g, now)
       break
     }
@@ -275,6 +294,7 @@ export function applyAction(game: GameState, who: string, online: Set<string>, a
       if (!canDrive || g.status !== 'playing' || !g.revealed || action.round !== g.roundIndex) return game
       if (g.roundIndex + 1 >= g.rounds.length) {
         g.status = 'finished'
+        g.endedAt = now
       } else {
         g.roundIndex += 1
         newRound(g, now)

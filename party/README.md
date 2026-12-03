@@ -1,6 +1,20 @@
 # Real or AI realtime rooms
 
-Multiplayer runs on PartyServer on Cloudflare Workers, the same setup as our other games: one hibernating SQLite Durable Object per party code. The room rules live in `src/lib/partyRoom.ts` and are shared by the Worker and the browser. The Worker validates and applies every action, computes scores from its own clock, saves the room and broadcasts it to every socket. Rooms are wiped after 24 hours without an accepted action.
+Multiplayer runs on PartyServer on Cloudflare Workers, the same setup as our other games: one hibernating SQLite Durable Object per room code. The room rules live in `src/lib/partyRoom.ts` and are shared by the Worker and the browser. The Worker validates and applies every action, computes scores from its own clock, saves the room and sends every socket its view of it (`src/lib/roomView.ts`).
+
+## Codes and lifetime
+
+Codes are the shared Playam four consonants (`KXQT`, playam `docs/ROOM_CODES.md`). The site mints one with `POST /api/rooms`, and the room claims it atomically (`POST /parties/room/<CODE>` with `Authorization: Bearer PARTY_SECRET`: 201, or 409 while live). Sockets and tickets for unclaimed codes get 404. A room releases its code an hour after the game finishes, or after 24 hours idle.
+
+## What a socket sees
+
+The full state never leaves the Worker. Round ids become HMACs, and only the current round has pictures, as sealed `/api/pair-image/<token>` URLs already placed on their A and B sides, so no URL says `/real/` or `/ai/`. Which side was real arrives with the reveal. In "votes after the round" mode, other people's choices stay hidden until then.
+
+## Playam
+
+- **Host phone:** `/playam` claims a room and opens `/host/<CODE>`, which hosts it (the same `useHostDriver` as the web big screen) and lets the host play. `open` with `playam: true` makes every phone show the pair, since a TV is optional.
+- **TV:** `/playam/tv/<CODE>` (no query) connects with a signed display ticket from `/api/playam/display`. Display sockets get a `rvai-display-v1` message with `readOnly: true`, never count as players or host, and any message from them gets `READ_ONLY`. `/health` reports `displayProtocol`.
+- **Ads and history:** the Worker sets a new `gameSession` on every `start`. Tickets carry the host's Playam `account` (from `/api/playam/session`), stored outside the broadcast state. `GET /parties/room/<CODE>` with `x-party-secret` returns `{gameSession, completed, hostAccount, summary}` for `/api/playam/room-policy` and `/api/playam/game-summary`.
 
 ## How a device gets in
 

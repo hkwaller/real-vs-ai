@@ -1,6 +1,8 @@
 'use client'
 import React, { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from '@/lib/router'
+import { useWebHostGate } from '@/components/HostGate'
+import { PlayamAppBanner, PlayamAppStrip } from '@/lib/playam-app-promo'
 import { useAuth, UserButton } from '@clerk/nextjs'
 import Seo from '@/components/Seo'
 import DailyChallengeCard from '@/components/DailyChallengeCard'
@@ -69,6 +71,7 @@ const linkCls = 'type-label text-base py-3 underline-offset-4 hover:underline'
 
 const LandingPage: React.FC = () => {
   const navigate = useNavigate()
+  const gate = useWebHostGate()
   const { isSignedIn, isLoaded } = useAuth()
   const leaderboard = useLeaderboard()
   const champion = leaderboard[0]
@@ -101,13 +104,17 @@ const LandingPage: React.FC = () => {
           </div>
           <div className="flex justify-between items-end gap-4">
             <div className="flex flex-col gap-2 flex-1 md:flex-none min-w-0">
-              <button
-                type="button"
-                onClick={() => navigate('/create')}
-                className="h-14 md:h-[72px] px-4 md:px-7 bg-ink text-paper type-display text-lg md:text-[26px] whitespace-nowrap inline-flex items-center justify-between md:justify-start gap-3 hover:brightness-[1.3] transition-[filter]"
-              >
-                Start a party <ArrowRight />
-              </button>
+              {gate === 'gated' ? (
+                <PlayamAppStrip lang="en" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => navigate('/create')}
+                  className="h-14 md:h-[72px] px-4 md:px-7 bg-ink text-paper type-display text-lg md:text-[26px] whitespace-nowrap inline-flex items-center justify-between md:justify-start gap-3 hover:brightness-[1.3] transition-[filter]"
+                >
+                  Start a party <ArrowRight />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => navigate('/join')}
@@ -164,6 +171,7 @@ const LandingPage: React.FC = () => {
           </div>
         </div>
       </header>
+      <PlayamAppBanner lang="en" className="mx-4 md:mx-14 my-8" />
 
       {/* Ink band: how it plays (the actions live in the hero) */}
       <section className="bg-ink text-paper on-dark">

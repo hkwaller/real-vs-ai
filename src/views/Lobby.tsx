@@ -10,14 +10,20 @@ import { PartyRoomProvider, hostGuestKey, usePartyRoom } from '@/hooks/usePartyR
 import type { Settings as GameSettings } from '@/lib/partyRoom';
 import { useAdFree } from '@/hooks/useAdFree';
 
-const LobbyContent: React.FC<{ code: string; settings: GameSettings }> = ({ code, settings }) => {
+/**
+ * The lobby on the big screen. `readOnly` is the Playam TV during setup: it follows the
+ * settings the host changes on the phone and shows who joins, and never acts.
+ */
+export const LobbyContent: React.FC<{ code: string; settings: GameSettings; readOnly?: boolean }> = ({ code, settings: initial, readOnly = false }) => {
   const navigate = useNavigate();
   const [copied, setCopied] = useState<'code' | 'link' | null>(null);
 
   const { state, online, me, status, send } = usePartyRoom();
-  const isHost = !!state && !!me && state.hostId === me;
+  const isHost = !readOnly && !!state && !!me && state.hostId === me;
   // Another screen is hosting this code right now.
-  const codeTaken = !!state && !!me && !!state.hostId && state.hostId !== me && online.has(state.hostId);
+  const codeTaken = !readOnly && !!state && !!me && !!state.hostId && state.hostId !== me && online.has(state.hostId);
+  // The TV shows what the host has set; the big screen opens the room with its own.
+  const settings = readOnly && state ? state.settings : initial;
   const isReady = status === 'connected' && isHost;
 
   const players = (state?.players ?? []).filter((p) => online.has(p.id));
@@ -30,7 +36,7 @@ const LobbyContent: React.FC<{ code: string; settings: GameSettings }> = ({ code
   // is stamped into the room so in-game ads are suppressed for everyone.
   const { isAdFree: hostIsAdFree } = useAdFree();
   useEffect(() => {
-    if (status !== 'connected' || !state || codeTaken) return;
+    if (readOnly || status !== 'connected' || !state || codeTaken) return;
     send({ type: 'open', settings, hostAdFree: hostIsAdFree });
     // Re-send only when the connection or entitlement changes, not on every snapshot.
   }, [status, !!state, codeTaken, hostIsAdFree]);
@@ -49,6 +55,7 @@ const LobbyContent: React.FC<{ code: string; settings: GameSettings }> = ({ code
   };
 
   const handleStart = () => {
+    if (readOnly) return;
     if (!isReady) return;
     send({ type: 'start' });
   };
@@ -96,7 +103,7 @@ const LobbyContent: React.FC<{ code: string; settings: GameSettings }> = ({ code
           <div className="bg-paper p-4 w-[clamp(140px,17vw,300px)] aspect-square">
             <QRCodeSVG value={joinUrl} size={256} className="w-full h-full" bgColor="#FFFFFF" fgColor="#0E0E0E" />
           </div>
-          <div className="flex flex-col sm:flex-row md:flex-col gap-2">
+          {!readOnly && <div className="flex flex-col sm:flex-row md:flex-col gap-2">
             <Button variant="ink" size="sm" onClick={() => copy('code')}>
               {copied === 'code' ? <Check strokeWidth={3} /> : <Copy strokeWidth={3} />}
               {copied === 'code' ? 'Copied' : 'Copy code'}
@@ -105,7 +112,7 @@ const LobbyContent: React.FC<{ code: string; settings: GameSettings }> = ({ code
               {copied === 'link' ? <Check strokeWidth={3} /> : <Link2 strokeWidth={3} />}
               {copied === 'link' ? 'Copied' : 'Copy link'}
             </Button>
-          </div>
+          </div>}
         </div>
       </section>
 
@@ -135,7 +142,8 @@ const LobbyContent: React.FC<{ code: string; settings: GameSettings }> = ({ code
                     >
                       <button
                         type="button"
-                        onClick={() => setBoss(isBoss ? null : player.id)}
+                        tabIndex={readOnly ? -1 : undefined}
+                        onClick={() => !readOnly && setBoss(isBoss ? null : player.id)}
                         aria-pressed={isBoss}
                         title={isBoss ? 'Remove boss' : 'Make boss'}
                         className="type-name h-16 px-[22px] text-[clamp(20px,1.8vw,26px)] bg-paper text-ink inline-flex items-center gap-3 hover:bg-on-blue-muted transition-colors"
@@ -155,15 +163,19 @@ const LobbyContent: React.FC<{ code: string; settings: GameSettings }> = ({ code
                 Waiting for more…
               </li>
             </ul>
-            <p className="font-medium text-base text-on-blue-muted max-w-[60ch]">
+            {!readOnly && <p className="font-medium text-base text-on-blue-muted max-w-[60ch]">
               {bossPlayerId
                 ? 'Tap the boss again to hand control back to this screen.'
                 : 'Tap a player to make them boss. They can start and run the game from their phone.'}
-            </p>
+            </p>}
           </div>
 
           {/* Below lg the page scrolls, so Start stays pinned to the bottom of the screen. */}
-          <div className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:bg-side-b max-lg:px-4 md:max-lg:px-14 max-lg:pt-3 max-lg:pb-[max(16px,env(safe-area-inset-bottom))] flex flex-col items-stretch lg:items-end gap-2 shrink-0">
+          {readOnly ? (
+            <p className="type-label text-[clamp(16px,1.4vw,22px)] text-on-blue-muted shrink-0">
+              {players.length === 0 ? 'Waiting for the first player' : 'The host starts the game'}
+            </p>
+          ) : <div className="max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:z-10 max-lg:bg-side-b max-lg:px-4 md:max-lg:px-14 max-lg:pt-3 max-lg:pb-[max(16px,env(safe-area-inset-bottom))] flex flex-col items-stretch lg:items-end gap-2 shrink-0">
             <Button
               size="xl"
               className="h-20 lg:h-24 px-11 text-[clamp(26px,2.2vw,34px)]"
@@ -176,7 +188,7 @@ const LobbyContent: React.FC<{ code: string; settings: GameSettings }> = ({ code
             {isReady && players.length === 0 && (
               <p className="type-label text-sm text-on-blue-muted">Waiting for the first player</p>
             )}
-          </div>
+          </div>}
         </div>
       </section>
     </main>

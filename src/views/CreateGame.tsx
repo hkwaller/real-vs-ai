@@ -1,6 +1,7 @@
 'use client'
 import React, { useState } from 'react'
 import { useNavigate } from '@/lib/router'
+import { trackGame } from '@/lib/playam-analytics'
 import { useAuth } from '@clerk/nextjs'
 import { Button } from '@/components/ui/button'
 import Seo from '@/components/Seo'
@@ -12,7 +13,7 @@ const GAMES_CREATED_KEY = 'rvai_games_created'
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
-const Stepper: React.FC<{
+export const Stepper: React.FC<{
   value: number
   onChange: (n: number) => void
   min: number
@@ -71,17 +72,21 @@ const CreateGame: React.FC = () => {
   const [timeLimit, setTimeLimit] = useState(15)
   const [revealMode, setRevealMode] = useState<'instant' | 'after_round'>('instant')
 
-  const generateGameCode = () => {
-    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
-    let code = ''
-    for (let i = 0; i < 4; i++) code += chars.charAt(Math.floor(Math.random() * chars.length))
-    return code
-  }
+  const [error, setError] = useState<string | null>(null)
 
-  const handleCreateGame = () => {
+  // The server mints the code and the room claims it (playam docs/ROOM_CODES.md).
+  const handleCreateGame = async () => {
     setLoading(true)
+    setError(null)
+    const res = await fetch('/api/rooms', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' }).catch(() => null)
+    const code = res?.ok ? ((await res.json()) as { code?: string }).code : undefined
+    if (!code) {
+      setLoading(false)
+      setError('The room server is busy. Please try again.')
+      return
+    }
     if (!isSignedIn) localStorage.setItem(GAMES_CREATED_KEY, String(gamesCreated + 1))
-    const code = generateGameCode()
+    trackGame('game_created', { mode: 'multiplayer' }, code)
     navigate(`/lobby/${code}`, { state: { rounds, timeLimit, revealMode } })
   }
 
@@ -217,6 +222,7 @@ const CreateGame: React.FC = () => {
             </>
           )}
         </Button>
+        {error && <p role="alert" className="font-semibold text-lg">{error}</p>}
       </section>
     </main>
   )

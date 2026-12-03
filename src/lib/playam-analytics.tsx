@@ -1,0 +1,164 @@
+'use client'
+/**
+ * Playam analytics: Umami pageviews plus three game events, the same in every game.
+ *
+ * Canonical in playam/Integration/playam-analytics.tsx. `python3 scripts/sync-adapter.py` copies it
+ * into each game's lib/ (src/lib/ for Football Bingo); do not edit the copies. See docs/ADDING_A_GAME.md.
+ *
+ * Dashboard: https://analytics.playam.app, one website per game (UMAMI_SITES below).
+ *
+ * - Mount <PlayamAnalytics game="<id>" /> once in the root layout. It loads the tracker in production
+ *   builds only, and the tracker only sends from the game's production hostname (data-domains).
+ * - Call trackGame() for the three events. Events go from one client each: `game_created` and
+ *   `game_completed` from the host, `player_joined` from the player who joined.
+ * - `tv_connected` / `computer_connected` are sent by <PlayamAnalytics> itself, from the host phone in the
+ *   Playam app, when a TV (AirPlay or cable) or a computer screen is connected and ready: once per kind per game opened.
+ * - Every pageview and event is tagged `app` (hosting from the Playam app, window.PlayamHost) or `web`.
+ * - Privacy: no names, room codes, account IDs or free text. Room codes in URLs and titles become
+ *   `ROOM`, and query strings and hashes are dropped. TV, audience and framed (computer screen) views
+ *   send nothing, so a connected screen never counts as a visitor.
+ */
+import Script from 'next/script'
+import { useEffect } from 'react'
+import { displayRole, displayState, isPlayam, isPlayamAudience, onDisplayChange, type DisplayStatus } from './playam-host'
+import { ROOM_CODE_SOURCE } from './playam-room-code'
+
+export const UMAMI_SCRIPT = 'https://analytics.playam.app/script.js'
+
+/** Umami website per Playam game ID (analytics.playam.app → Settings → Websites). Website IDs are public. */
+export const UMAMI_SITES = {
+  anno: { websiteId: 'b7cdf164-ec7b-435a-9c85-dee4913fd0e7', domain: 'anno.playam.app' },
+  'animal-game': { websiteId: 'f6370270-dac6-4ddf-b8a8-3509e07f7af3', domain: 'wildguess.playam.app' },
+  'daves-90s-quiz': { websiteId: '0a6cefa5-5dc2-4197-9f3d-5d0a56c34216', domain: '90s.playam.app' },
+  'football-bingo': { websiteId: '06db195b-898b-4f23-a271-694df16b9535', domain: 'bingo.playam.app' },
+  ish: { websiteId: '64f0b68b-5288-4288-95cf-4c8c886ee201', domain: 'ish.playam.app' },
+  'museum-of-nonsense': { websiteId: '12d9de88-f7d5-4d79-ad92-9bf45e3a3360', domain: 'museumofnonsense.playam.app' },
+  niche: { websiteId: '7b3b3f84-fb82-4fa4-8ae8-cf08f2f1603f', domain: 'niche.playam.app' },
+  nvwls: { websiteId: 'b7a7e05b-0333-433d-8183-16064f973f1d', domain: 'nvwls.playam.app' },
+  population: { websiteId: 'b637db64-5b76-40c0-a9f2-5f4afedd7a53', domain: 'population.playam.app' },
+} as const satisfies Record<string, { websiteId: string; domain: string }>
+export type AnalyticsGame = keyof typeof UMAMI_SITES
+
+/**
+ * - `game_created`: the host made a room or started a local game. Once per room/game.
+ * - `game_completed`: a whole game finished (not a round). Once per game, from the host.
+ * - `player_joined`: a player (not the host) joined a room. Once per room, from that player.
+ * - `tv_connected` / `computer_connected`: sent by <PlayamAnalytics>, not by games (see above).
+ */
+export type GameEvent = 'game_created' | 'game_completed' | 'player_joined' | 'tv_connected' | 'computer_connected'
+/** Only ids and counts. `mode` is the game's mode id (for example `multiplayer`, `local`, `classic`). */
+export type GameEventData = { mode?: string; players?: number }
+
+type UmamiPayload = Record<string, unknown>
+declare global {
+  interface Window {
+    umami?: { track: (name: string, data?: Record<string, string | number>) => void }
+    playamUmamiBeforeSend?: (type: string, payload: UmamiPayload) => UmamiPayload | null
+  }
+}
+
+const ROOM_IN_PATH = new RegExp(`(^|/)${ROOM_CODE_SOURCE}(?=/|$)`, 'gi')
+const ROOM_IN_TEXT = new RegExp(`\\b${ROOM_CODE_SOURCE}\\b`, 'g')
+
+/** TV and audience views, and anything framed (the computer screen), never report. */
+function silent(): boolean {
+  if (typeof window === 'undefined') return true
+  if (isPlayamAudience() || displayRole()) return true
+  try { return window.top !== window.self } catch { return true }
+}
+
+const surface = () => (isPlayam() ? 'app' : 'web')
+
+/** Path only for this site, origin + path for others; room codes replaced, no query or hash. */
+export function scrubUrl(value: unknown): unknown {
+  if (typeof value !== 'string' || !value) return value
+  try {
+    const url = new URL(value, window.location.origin)
+    const path = url.pathname.replace(ROOM_IN_PATH, '$1ROOM')
+    return url.origin === window.location.origin ? path : `${url.origin}${path}`
+  } catch {
+    return value.split(/[?#]/)[0].replace(ROOM_IN_PATH, '$1ROOM')
+  }
+}
+const scrubText = (value: unknown) => (typeof value === 'string' ? value.replace(ROOM_IN_TEXT, 'ROOM') : value)
+
+export function beforeSend(_type: string, payload: UmamiPayload): UmamiPayload | null {
+  if (silent()) return null
+  return {
+    ...payload,
+    url: scrubUrl(payload.url),
+    referrer: scrubUrl(payload.referrer),
+    title: scrubText(payload.title),
+    message: scrubText(payload.message),
+    tag: surface(),
+  }
+}
+if (typeof window !== 'undefined') window.playamUmamiBeforeSend = beforeSend
+
+// Events fired before the tracker has loaded wait here and go out from the Script's onLoad.
+const pending: Array<[GameEvent, Record<string, string | number>]> = []
+const sentOnce = new Set<string>()
+function flush() {
+  while (pending.length && window.umami) {
+    const [name, data] = pending.shift()!
+    try { window.umami.track(name, data) } catch {}
+  }
+}
+
+/**
+ * Send one game event. Pass `once` (the room's gameSession, or room + start time) so re-renders,
+ * reconnects and reloads in the same tab don't count the same game twice. Never throws.
+ */
+export function trackGame(event: GameEvent, data: GameEventData = {}, once?: string): void {
+  try {
+    if (silent()) return
+    if (once) {
+      const key = `playam.analytics.${event}.${once}`
+      if (sentOnce.has(key)) return
+      sentOnce.add(key)
+      try {
+        if (window.sessionStorage.getItem(key)) return
+        window.sessionStorage.setItem(key, '1')
+      } catch {}
+    }
+    const payload: Record<string, string | number> = { surface: surface() }
+    if (data.mode) payload.mode = String(data.mode).slice(0, 40)
+    if (typeof data.players === 'number' && Number.isFinite(data.players)) payload.players = data.players
+    pending.push([event, payload])
+    flush()
+  } catch {}
+}
+
+/** The host phone saw a ready TV (AirPlay or cable) or computer screen: once per kind for this game (tab). */
+export function reportScreen(state: DisplayStatus | null | undefined): void {
+  if (!state?.connected || !(state.ready || state.active)) return
+  const screen = state.remote ? 'computer' : 'tv'
+  trackGame(`${screen}_connected`, {}, `screen:${screen}`)
+}
+
+/** Mount once in the root layout's <body>. Renders nothing outside production builds. */
+export function PlayamAnalytics({ game }: { game: AnalyticsGame }) {
+  const site = UMAMI_SITES[game]
+  // Screens are only known to the host phone inside Playam. Before the early return: hooks run every render.
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production' || !isPlayam()) return
+    displayState().then(reportScreen, () => {})
+    return onDisplayChange(reportScreen)
+  }, [])
+  if (process.env.NODE_ENV !== 'production' || !site.websiteId) return null
+  return (
+    <Script
+      src={UMAMI_SCRIPT}
+      data-website-id={site.websiteId}
+      data-domains={site.domain}
+      data-before-send="playamUmamiBeforeSend"
+      data-exclude-search="true"
+      data-exclude-hash="true"
+      // Umami 3.5+: uncaught errors go to the site's Errors tab (also through beforeSend).
+      data-errors="true"
+      data-release={process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7)}
+      strategy="afterInteractive"
+      onLoad={flush}
+    />
+  )
+}
