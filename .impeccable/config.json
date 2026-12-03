@@ -20,6 +20,15 @@
         ],
         "createdAt": "2026-12-03T11:08:49.651Z",
         "reason": "Claude: the only match is the divider inside a two-option segmented control, copied from the game's own CreateGame.tsx split-duel style (4px ink rules), not a card accent"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/views/CreateGame.tsx"
+        ],
+        "createdAt": "2026-12-03T11:10:59.789Z",
+        "reason": "Claude: pre-existing stepper and segmented-control dividers (4px ink rules) from the game's own split-duel design, not card accents"
       }
     ]
   }
