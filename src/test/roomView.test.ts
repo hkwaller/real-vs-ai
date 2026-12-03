@@ -27,6 +27,8 @@ it('sends no image URL, round id or future round that gives the answer away', as
   expect(view.rounds).toHaveLength(3)
   expect(view.rounds[1]).toMatchObject({ a: '', b: '' })
   expect(view.rounds[0].a).toMatch(/^\/api\/pair-image\//)
+  // `/real/` is longer than `/ai/`: the tokens must not show it.
+  expect(view.rounds[0].a.length).toBe(view.rounds[0].b.length)
 })
 
 it('seals each side so only the server can tell which picture is real', async () => {

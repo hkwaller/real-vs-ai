@@ -150,6 +150,11 @@ export function useHostDriver(isHost: boolean) {
 
   useEffect(() => {
     if (!isHost || !currentRound || showResult || timeLeft > 0) return
+    // Ask the server clock itself: on a new round's first render `timeLeft` can still be the
+    // last round's 0, which would reveal the new pair at once.
+    const startedAt = state?.roundStartedAt ?? 0
+    const limit = settings?.timeLimit ?? 15
+    if (!startedAt || Date.now() + clockOffset - startedAt < limit * 1000) return
     // Re-runs on reconnect, so a reveal sent while the socket was down is retried.
     revealResultRef.current()
   }, [isHost, timeLeft, showResult, currentRound?.id, status])

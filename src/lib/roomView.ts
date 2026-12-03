@@ -62,13 +62,19 @@ export async function opaqueRoundId(secret: string, roundId: string): Promise<st
   return hex((await mac(secret, `round:${roundId}`)).slice(0, 12))
 }
 
+/** Ends the URL inside a padded plaintext. */
+const PAD = '\u0000'
+
 /**
  * Seals one picture URL. The IV comes from the round and side, so the same picture keeps the
- * same URL across pushes (no reloads) while two pictures never share a token.
+ * same URL across pushes (no reloads) while two pictures never share a token. `padTo` pads the
+ * plaintext: both sides of a pair get the same length, or the longer `/real/` path would
+ * show in the token's length.
  */
-export async function sealImage(secret: string, roundId: string, side: Side, url: string): Promise<string> {
+export async function sealImage(secret: string, roundId: string, side: Side, url: string, padTo = 0): Promise<string> {
   const iv = (await mac(secret, `iv:${roundId}:${side}`)).slice(0, 12)
-  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(secret), enc.encode(url)))
+  const plain = url + PAD + PAD.repeat(Math.max(0, padTo - url.length - 1))
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(secret), enc.encode(plain)))
   const token = new Uint8Array(iv.length + sealed.length)
   token.set(iv)
   token.set(sealed, iv.length)
@@ -81,7 +87,9 @@ export async function openImage(secret: string, token: string): Promise<string |
   try {
     const bytes = fromB64u(token)
     const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.slice(0, 12) }, await aesKey(secret), bytes.slice(12))
-    return new TextDecoder().decode(plain)
+    const text = new TextDecoder().decode(plain)
+    const end = text.indexOf(PAD)
+    return end === -1 ? text : text.slice(0, end)
   } catch {
     return null
   }
@@ -93,9 +101,11 @@ export async function sharedView(g: GameState, secret: string): Promise<Omit<Roo
   let pair: { a: string; b: string } = { a: '', b: '' }
   if (current && g.status === 'playing') {
     const realIsA = correctChoiceOf(current) === 'A'
+    // One length for both sides (rounded up, so lengths don't vary much between pairs either).
+    const padTo = Math.ceil((Math.max(current.realImageUrl.length, current.aiImageUrl.length) + 1) / 64) * 64
     const [a, b] = await Promise.all([
-      sealImage(secret, current.id, 'A', realIsA ? current.realImageUrl : current.aiImageUrl),
-      sealImage(secret, current.id, 'B', realIsA ? current.aiImageUrl : current.realImageUrl),
+      sealImage(secret, current.id, 'A', realIsA ? current.realImageUrl : current.aiImageUrl, padTo),
+      sealImage(secret, current.id, 'B', realIsA ? current.aiImageUrl : current.realImageUrl, padTo),
     ])
     pair = { a, b }
   }

@@ -1,6 +1,7 @@
 'use client'
 import React, { useEffect, useRef, useState, useMemo } from 'react'
 import { useParams, useNavigate } from '@/lib/router'
+import { trackGame } from '@/lib/playam-analytics'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -73,6 +74,7 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
   // History save when the game ends.
   useEffect(() => {
     if (readOnly || gameStatus !== 'finished') return
+    if (isHost && state?.gameSession) trackGame('game_completed', { mode: 'multiplayer', players: players.length }, `${code}:${state.gameSession}`)
     if (players.length > 0) {
       const history = JSON.parse(localStorage.getItem('real_vs_ai_history') || '[]')
       if (!history.some((h: { gameId: string }) => h.gameId === code)) {
@@ -227,7 +229,8 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
   const rightImage = currentRound.b
 
   const totalPlayers = storedPlayers?.length ?? 0
-  const votedCount = Object.keys(votes).length
+  // Count every vote, also those whose choice stays hidden until the reveal.
+  const votedCount = Object.keys(state?.votes ?? {}).length
   const correctCount = Object.values(votes).filter((v) => v === correctChoice).length
   const totalRounds = roundsStorage?.length ?? settings?.rounds ?? 0
 
