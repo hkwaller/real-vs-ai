@@ -86,6 +86,7 @@ const DailyChallengeArchive: React.FC = () => {
           title="Daily Challenge Archive - Real or AI"
           description="Browse and replay every past Real-or-AI daily challenge. See if you can still spot the AI-generated photo."
           path="/daily/archive"
+          noindex
         />
         <div className="border-4 border-ink p-10 max-w-sm mx-auto text-center space-y-5">
           <Loader2 className="w-10 h-10 text-ink mx-auto animate-spin" strokeWidth={3} />
@@ -108,6 +109,7 @@ const DailyChallengeArchive: React.FC = () => {
         title="Daily Challenge Archive - Real or AI"
         description="Browse and replay every past Real-or-AI daily challenge. See if you can still spot the AI-generated photo."
         path="/daily/archive"
+        noindex
       />
       <div className="flex flex-col items-center gap-8 w-full">
         {/* Header */}

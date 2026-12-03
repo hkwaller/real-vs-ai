@@ -63,7 +63,7 @@ const DailyChallenge: React.FC = () => {
     : `Daily Challenge · ${date} - Real or AI`
   const seoDescription =
     'A fresh Real-or-AI puzzle every day. Two photos, one is AI-generated - spot the fake in 15 seconds and keep your streak alive.'
-  const seo = <Seo title={seoTitle} description={seoDescription} path={seoPath} />
+  const seo = <Seo title={seoTitle} description={seoDescription} path={seoPath} noindex />
 
   const [phase, setPhase] = useState<Phase>('loading')
   const [rounds, setRounds] = useState<DailyRound[]>([])

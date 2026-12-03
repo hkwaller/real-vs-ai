@@ -27,8 +27,8 @@ const ROUTES = {
     title: 'Real or AI - Spot the fake. Beat your friends.',
     description: DEFAULT_DESCRIPTION,
   },
-  '/daily': { title: 'Daily Challenge - Real or AI', description: 'Play a fresh Real-or-AI challenge each day. Compare photographs, spot the AI-generated image and build your streak.' },
-  '/daily/archive': { title: 'Daily Challenge Archive - Real or AI', description: 'Browse and replay past Real-or-AI daily challenges. Practise spotting AI-generated photos.' },
+  '/daily': { noindex: true, title: 'Daily Challenge - Real or AI', description: 'Play a fresh Real-or-AI challenge each day. Compare photographs, spot the AI-generated image and build your streak.' },
+  '/daily/archive': { noindex: true, title: 'Daily Challenge Archive - Real or AI', description: 'Browse and replay past Real-or-AI daily challenges. Practise spotting AI-generated photos.' },
   '/privacy': { title: 'Privacy - Real vs AI', description: 'How Real vs AI handles your information.' },
   '/terms': { title: 'Terms - Real vs AI', description: 'Terms for playing Real vs AI.' },
 }
@@ -40,7 +40,7 @@ const esc = (s) =>
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
 
-function metaBlock(routePath, { title, description }) {
+function metaBlock(routePath, { title, description, noindex }) {
   const url = SITE_URL + routePath
   const t = esc(title)
   const d = esc(description)
@@ -48,6 +48,7 @@ function metaBlock(routePath, { title, description }) {
   return (
     '<!--seo-->' +
     `<title>${t}</title>` +
+    (noindex ? tag('<meta name="robots" content="noindex, nofollow"') : '') +
     tag(`<link rel="canonical" href="${url}"`) +
     tag(`<meta name="description" content="${d}"`) +
     tag('<meta property="og:type" content="website"') +
