@@ -37,6 +37,8 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run test:run
+      - run: npm run lint
+      - run: npm run typecheck
       - run: npm run party:check
       - run: npm run cf:build
 
