@@ -18,5 +18,5 @@
     "paths": { "@/*": ["./src/*"] }
   },
   "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts", "public-pages.d.mts"],
-  "exclude": ["node_modules", "party", ".open-next", "dist", "scripts"]
+  "exclude": ["node_modules", "party", ".open-next", "worker.ts", "dist", "scripts"]
 }

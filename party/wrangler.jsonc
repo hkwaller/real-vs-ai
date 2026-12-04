@@ -3,7 +3,11 @@
   "name": "real-vs-ai-party",
   "main": "server.ts",
   "compatibility_date": "2026-09-01",
+  // Sentry (@sentry/cloudflare) needs AsyncLocalStorage.
+  "compatibility_flags": ["nodejs_compat"],
   "durable_objects": { "bindings": [{ "name": "Room", "class_name": "Room" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Sentry, public by design (it only lets you send events). Empty keeps it off. See src/lib/playam-sentry.ts.
+  "vars": { "SENTRY_DSN": "https://52e154087f30f7cda62647c9f3af99bb@o4512503191109632.ingest.de.sentry.io/4512542786519120" }
 }
