@@ -1,11 +1,17 @@
 /**
- * Generates social + app icons into /public using headless Chromium (puppeteer).
- * Run with:  node scripts/generate-og.mjs
+ * Generates the share image and app icons into /public, in the Split duel
+ * design (the "Real vs AI" design system artifact): orange A, blue B, ink,
+ * Archivo 900 at 125% width, flat and square.
  *
- *  - og-image.png        1200x630  (Open Graph / Twitter card)
- *  - apple-touch-icon.png 180x180
- *  - icon-192.png         192x192  (web manifest)
- *  - icon-512.png         512x512  (web manifest)
+ * Run with:  node scripts/generate-og.mjs
+ * (set PUPPETEER_EXECUTABLE_PATH to use an installed Chromium)
+ *
+ *  - og-image.png         1200x630  (Open Graph / Twitter card)
+ *  - apple-touch-icon.png  180x180
+ *  - icon-192.png          192x192  (web manifest)
+ *  - icon-512.png          512x512  (web manifest, Playam's GameIcon-real-vs-ai)
+ *
+ * public/favicon.svg is drawn by hand to match the icon.
  */
 import puppeteer from 'puppeteer'
 import { fileURLToPath } from 'node:url'
@@ -14,78 +20,64 @@ import { dirname, join } from 'node:path'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const PUBLIC = join(__dirname, '..', 'public')
 
-const BG = '#151936'
-const CARD = '#1F2450'
-const ORANGE = '#FF8552'
-const CREAM = '#FFF8F0'
-const TEAL = '#57E6D2'
-const MUTED = '#9AA3D0'
+// Tokens from tokens.json in the design system.
+const SIDE_A = '#FF5A1F'
+const SIDE_B = '#1238FF'
+const INK = '#0E0E0E'
+const PAPER = '#FFFFFF'
+const ON_BLUE_MUTED = '#E3E8FF'
+const ON_INK_MUTED = '#BDBDBD'
 
-const fontLink = `
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
-`
+const head = `<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=block" rel="stylesheet">
+<style>
+  * { margin: 0; box-sizing: border-box; }
+  body { font-family: 'Archivo', Arial, sans-serif; overflow: hidden; }
+  .wide { font-weight: 900; font-stretch: 125%; text-transform: uppercase; }
+  .label { font-weight: 700; font-stretch: 110%; text-transform: uppercase; letter-spacing: 0.02em; }
+</style>`
 
-const logoTile = (size, radius, font) => `
-  <div style="transform:rotate(-6deg);width:${size}px;height:${size}px;border-radius:${radius}px;
-    background:${ORANGE};box-shadow:0 ${size * 0.09}px 0 #C25327;
-    display:flex;align-items:center;justify-content:center;">
-    <span style="font-family:'Baloo 2',sans-serif;font-weight:800;color:${BG};font-size:${font}px;line-height:1;">R?</span>
-  </div>
-`
-
-const ogHtml = `
-<!doctype html><html><head><meta charset="utf-8">${fontLink}
-<style>*{margin:0;box-sizing:border-box}</style></head>
-<body style="width:1200px;height:630px;background:
-  radial-gradient(1200px 600px at 15% -10%, #232a5e 0%, ${BG} 55%);
-  display:flex;flex-direction:column;justify-content:space-between;padding:72px;font-family:'Space Grotesk',sans-serif;overflow:hidden;">
-
-  <div style="display:flex;align-items:center;gap:22px;">
-    ${logoTile(78, 20, 34)}
-    <span style="font-family:'Baloo 2',sans-serif;font-weight:800;color:${CREAM};font-size:38px;margin-left:8px;">Real vs AI</span>
-  </div>
-
-  <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:40px;">
-    <div style="max-width:640px;">
-      <div style="font-family:'Baloo 2',sans-serif;font-weight:800;color:${CREAM};font-size:82px;line-height:0.98;letter-spacing:-1px;">
-        Spot the fake.<br><span style="color:${ORANGE};">Beat your friends.</span>
-      </div>
-      <div style="color:${MUTED};font-size:30px;margin-top:26px;font-weight:500;">
-        Two photos, one is AI. You've got 15 seconds.
-      </div>
+// The share card: the split, the question across the seam, the VS disc, an ink band.
+const ogHtml = `<!doctype html><html><head>${head}</head>
+<body style="width:1200px;height:630px;display:flex;flex-direction:column;">
+  <div style="flex:1;display:flex;position:relative;">
+    <div style="flex:1;background:${SIDE_A};color:${INK};padding:44px 40px 0 48px;display:flex;flex-direction:column;align-items:flex-end;text-align:right;">
+      <div class="label" style="font-size:20px;align-self:flex-start;">Real vs AI</div>
+      <div class="wide" style="margin-top:auto;margin-bottom:64px;font-size:96px;line-height:0.9;letter-spacing:-0.03em;">Which<br>one's</div>
     </div>
-
-    <div style="display:flex;gap:18px;flex-shrink:0;">
-      <div style="width:150px;height:190px;border-radius:24px;background:${CARD};border:1px solid rgba(255,255,255,0.08);
-        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;">
-        <div style="font-size:56px;">📷</div>
-        <div style="color:${TEAL};font-family:'Baloo 2',sans-serif;font-weight:700;font-size:22px;">REAL</div>
-      </div>
-      <div style="width:150px;height:190px;border-radius:24px;background:${CARD};border:1px solid rgba(255,255,255,0.08);
-        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;">
-        <div style="font-size:56px;">🤖</div>
-        <div style="color:${ORANGE};font-family:'Baloo 2',sans-serif;font-weight:700;font-size:22px;">AI</div>
-      </div>
+    <div style="flex:1;background:${SIDE_B};color:${PAPER};padding:44px 48px 0 40px;display:flex;flex-direction:column;align-items:flex-start;">
+      <div class="label" style="font-size:20px;align-self:flex-end;color:${ON_BLUE_MUTED};">A party game on Playam</div>
+      <div class="wide" style="margin-top:auto;margin-bottom:64px;font-size:96px;line-height:0.9;letter-spacing:-0.03em;">Real?</div>
+    </div>
+    <div style="position:absolute;left:50%;top:52px;transform:translateX(-50%);width:132px;height:132px;border-radius:9999px;
+      background:${PAPER};border:8px solid ${INK};display:flex;align-items:center;justify-content:center;">
+      <span class="wide" style="font-size:40px;line-height:1;color:${INK};letter-spacing:-0.02em;">VS</span>
     </div>
   </div>
-</body></html>
-`
+  <div style="height:112px;background:${INK};color:${PAPER};display:flex;align-items:center;justify-content:space-between;padding:0 48px;">
+    <div style="font-size:24px;font-weight:600;color:${ON_INK_MUTED};">Two photos. One is AI. Vote from your phone.</div>
+    <div class="wide" style="font-size:30px;line-height:1;background:${SIDE_A};color:${INK};padding:22px 26px;">Spot the fake.</div>
+  </div>
+</body></html>`
 
-const iconHtml = (px) => `
-<!doctype html><html><head><meta charset="utf-8">${fontLink}
-<style>*{margin:0;box-sizing:border-box}</style></head>
-<body style="width:${px}px;height:${px}px;background:${BG};display:flex;align-items:center;justify-content:center;">
-  ${logoTile(px * 0.62, px * 0.16, px * 0.3)}
-</body></html>
-`
+// The icon: the split with an ink VS block on the seam.
+const iconHtml = (px) => `<!doctype html><html><head>${head}</head>
+<body style="width:${px}px;height:${px}px;display:flex;position:relative;">
+  <div style="flex:1;background:${SIDE_A};"></div>
+  <div style="flex:1;background:${SIDE_B};"></div>
+  <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:${px * 0.5}px;height:${px * 0.36}px;
+    background:${INK};display:flex;align-items:center;justify-content:center;">
+    <span class="wide" style="font-size:${px * 0.22}px;line-height:1;color:${PAPER};letter-spacing:-0.02em;">VS</span>
+  </div>
+</body></html>`
 
 async function shoot(page, html, width, height, out) {
   await page.setViewport({ width, height, deviceScaleFactor: 1 })
   await page.setContent(html, { waitUntil: 'load' })
   await page.evaluate(async () => {
-    if (document.fonts && document.fonts.ready) await document.fonts.ready
+    await document.fonts.load('900 40px Archivo')
+    await document.fonts.ready
   })
-  await new Promise((r) => setTimeout(r, 400))
   await page.screenshot({ path: join(PUBLIC, out), type: 'png' })
   console.log('wrote', out)
 }
