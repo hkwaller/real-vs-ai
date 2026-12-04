@@ -42,7 +42,7 @@ const ogHtml = `
 
   <div style="display:flex;align-items:center;gap:22px;">
     ${logoTile(78, 20, 34)}
-    <span style="font-family:'Baloo 2',sans-serif;font-weight:800;color:${CREAM};font-size:38px;margin-left:8px;">Real or AI</span>
+    <span style="font-family:'Baloo 2',sans-serif;font-weight:800;color:${CREAM};font-size:38px;margin-left:8px;">Real vs AI</span>
   </div>
 
   <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:40px;">

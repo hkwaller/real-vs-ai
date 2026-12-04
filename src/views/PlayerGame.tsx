@@ -180,7 +180,7 @@ const PlayerGameContent: React.FC<{
     return (
       <main className="screen-phone bg-side-b text-paper on-dark">
         <div className="flex justify-between px-6 pt-6 type-label text-[15px]">
-          <span>Real or AI · {code}</span>
+          <span>Real vs AI · {code}</span>
           {isBoss && <span className="bg-side-a text-ink px-2 py-1">Boss</span>}
         </div>
         <div className="flex-1 flex flex-col justify-center gap-5 px-6">

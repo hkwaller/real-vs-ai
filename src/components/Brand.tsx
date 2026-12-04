@@ -1,10 +1,11 @@
 import React from 'react'
 import { cn } from '@/lib/utils'
+import { UNSPLASH_HOME, type PhotoCredit } from '@/lib/photoCredit'
 
 /** The wordmark: plain wide type, no logo mark. */
 export const Wordmark: React.FC<{ className?: string }> = ({ className }) => (
   <span className={cn('type-display tracking-normal text-[22px] leading-none whitespace-nowrap', className)}>
-    Real or AI
+    Real vs AI
   </span>
 )
 
@@ -77,3 +78,20 @@ export const ReplayIcon: React.FC<{ className?: string }> = ({ className }) => (
 
 /** The emoji field still exists in presence and storage; new players get this. */
 export const NO_EMOJI = ''
+
+/** "Photo by … on Unsplash", for the real photo of an Unsplash pair. Show it only after the reveal. */
+export const PhotoCreditLine: React.FC<{ credit?: PhotoCredit | null; className?: string }> = ({ credit, className }) => {
+  if (!credit) return null
+  return (
+    <p className={cn('text-[13px] font-medium leading-snug', className)}>
+      Photo by{' '}
+      <a className="underline underline-offset-2" href={credit.url} target="_blank" rel="noreferrer">
+        {credit.name}
+      </a>{' '}
+      on{' '}
+      <a className="underline underline-offset-2" href={UNSPLASH_HOME} target="_blank" rel="noreferrer">
+        Unsplash
+      </a>
+    </p>
+  )
+}

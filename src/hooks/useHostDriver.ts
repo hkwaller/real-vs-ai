@@ -6,9 +6,10 @@
  */
 import { useEffect, useRef, useState } from 'react'
 import { usePartyRoom } from '@/hooks/usePartyRoom'
-import { getImageUrls } from '@/lib/dailyChallenge'
+import { getImageUrls, loadPhotoCredits } from '@/lib/dailyChallenge'
 import { supabase } from '@/lib/supabase'
 import type { RoundData } from '@/lib/partyRoom'
+import type { PhotoCredit } from '@/lib/photoCredit'
 
 async function listFolder(folder: 'real' | 'ai'): Promise<string[]> {
   const names: string[] = []
@@ -29,6 +30,12 @@ async function listPairedFilenames(): Promise<string[]> {
   const [real, ai] = await Promise.all([listFolder('real'), listFolder('ai')])
   const aiSet = new Set(ai)
   return real.filter((name) => aiSet.has(name))
+}
+
+function roundFor(name: string, credits: Record<string, PhotoCredit>): RoundData {
+  const { realUrl, aiUrl } = getImageUrls(name)
+  const credit = credits[name]
+  return { id: crypto.randomUUID(), realImageUrl: realUrl, aiImageUrl: aiUrl, ...(credit ? { credit } : {}) }
 }
 
 /** Seconds left in the round on the server's clock (the Worker scores from the same clock). */
@@ -61,7 +68,7 @@ export function useHostDriver(isHost: boolean) {
   const currentRound = roundsStorage?.[currentRoundIndex] ?? null
 
   const fetchReplacementImage = async (): Promise<RoundData | null> => {
-    const validFiles = await listPairedFilenames()
+    const [validFiles, credits] = await Promise.all([listPairedFilenames(), loadPhotoCredits()])
     if (validFiles.length === 0) return null
 
     const available = validFiles.filter((name) => !usedNamesRef.current.has(name))
@@ -69,8 +76,7 @@ export function useHostDriver(isHost: boolean) {
 
     const name = pool[Math.floor(Math.random() * pool.length)]
     usedNamesRef.current.add(name)
-    const { realUrl, aiUrl } = getImageUrls(name)
-    return { id: crypto.randomUUID(), realImageUrl: realUrl, aiImageUrl: aiUrl }
+    return roundFor(name, credits)
   }
 
   const handleSkipPicture = async () => {
@@ -82,7 +88,7 @@ export function useHostDriver(isHost: boolean) {
   }
 
   const generateRoundsAsync = async (count: number): Promise<RoundData[]> => {
-    const validFiles = await listPairedFilenames()
+    const [validFiles, credits] = await Promise.all([listPairedFilenames(), loadPhotoCredits()])
 
     if (validFiles.length > 0) {
       const today = new Date().toISOString().split('T')[0]
@@ -111,10 +117,7 @@ export function useHostDriver(isHost: boolean) {
       usedNamesRef.current = new Set(selected)
       localStorage.setItem('real_vs_ai_shown_images', JSON.stringify(hist))
 
-      return selected.map((name) => {
-        const { realUrl, aiUrl } = getImageUrls(name)
-        return { id: crypto.randomUUID(), realImageUrl: realUrl, aiImageUrl: aiUrl }
-      })
+      return selected.map((name) => roundFor(name, credits))
     }
     return Array.from({ length: count }).map((_, i) => ({
       id: crypto.randomUUID(),

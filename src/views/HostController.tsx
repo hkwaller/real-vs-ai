@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Loader2, UserX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ArrowRight, ReplayIcon, Wordmark } from '@/components/Brand'
+import { ArrowRight, PhotoCreditLine, ReplayIcon, Wordmark } from '@/components/Brand'
 import CountdownRing from '@/components/CountdownRing'
 import { PartyRoomProvider, hostGuestKey, usePartyRoom } from '@/hooks/usePartyRoom'
 import { useHostDriver } from '@/hooks/useHostDriver'
@@ -251,6 +251,9 @@ function Round({ driver }: { driver: ReturnType<typeof useHostDriver> }) {
           />
         )}
       </div>
+      {revealed && state.result?.credit && (
+        <PhotoCreditLine credit={state.result.credit} className="shrink-0 bg-ink text-paper on-dark px-5 pt-2" />
+      )}
       <footer className="shrink-0 flex bg-ink text-paper on-dark pad-bottom-safe">
         {revealed ? (
           <Button size="bar" onClick={driver.nextRound}>
@@ -285,7 +288,7 @@ function Results() {
   return (
     <main className="min-h-dvh flex flex-col">
       <section className="bg-side-a text-ink px-5 pb-8 flex flex-col gap-4" style={{ paddingTop: 'max(24px, env(safe-area-inset-top, 0px))' }}>
-        <Label>Real or AI · Final</Label>
+        <Label>Real vs AI · Final</Label>
         <h1 className="type-display text-[clamp(52px,17vw,88px)] leading-[0.85] break-words">{(winner?.name ?? 'Nobody').toUpperCase()}</h1>
         <span className="type-display text-[36px] leading-none">{winner ? `Takes it · ${winner.score}` : 'No winner.'}</span>
         {fooled !== null && <Label>{fooled}% fooled by the AI</Label>}

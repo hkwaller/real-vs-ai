@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { ClientOnly } from '@/app/ClientOnly'
 import PlayamEntry from '@/views/PlayamEntry'
 
-export const metadata: Metadata = { title: 'Play Real or AI', robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: 'Play Real vs AI', robots: { index: false, follow: false } }
 
 /** Playam's host entry (`?mode=multiplayer`, the only mode). Unindexed; straight into hosting. */
 export default function Page() {

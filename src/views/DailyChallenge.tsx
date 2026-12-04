@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button'
 import GameLayout from '@/components/GameLayout'
 import Seo from '@/components/Seo'
 import { Check, Loader2, ZoomIn, X } from 'lucide-react'
-import { ArrowRight } from '@/components/Brand'
+import { ArrowRight, PhotoCreditLine } from '@/components/Brand'
+import type { PhotoCredit } from '@/lib/photoCredit'
 import {
   getTodayDate,
   fetchSchedule,
@@ -17,6 +18,7 @@ import {
   saveDailyScore,
   msUntilMidnight,
   formatCountdown,
+  loadPhotoCredits,
   type DailyRound,
   type DailyScore,
   type RoundDetail,
@@ -60,10 +62,10 @@ const DailyChallenge: React.FC = () => {
 
   const seoPath = isToday ? '/daily' : `/daily/${date}`
   const seoTitle = isToday
-    ? 'Daily Challenge - Real or AI'
-    : `Daily Challenge · ${date} - Real or AI`
+    ? 'Daily Challenge - Real vs AI'
+    : `Daily Challenge · ${date} - Real vs AI`
   const seoDescription =
-    'A fresh Real-or-AI puzzle every day. Two photos, one is AI-generated - spot the fake in 15 seconds and keep your streak alive.'
+    'A fresh Real vs AI puzzle every day. Two photos, one is AI-generated - spot the fake in 15 seconds and keep your streak alive.'
   const seo = <Seo title={seoTitle} description={seoDescription} path={seoPath} noindex />
 
   const [phase, setPhase] = useState<Phase>('loading')
@@ -78,6 +80,14 @@ const DailyChallenge: React.FC = () => {
   const [showReview, setShowReview] = useState(false)
 
   const currentRound = rounds[roundIndex] ?? null
+  const [credits, setCredits] = useState<Record<string, PhotoCredit>>({})
+  useEffect(() => {
+    let live = true
+    loadPhotoCredits().then((c) => live && setCredits(c))
+    return () => {
+      live = false
+    }
+  }, [])
 
   useEffect(() => {
     async function load() {
@@ -139,6 +149,7 @@ const DailyChallenge: React.FC = () => {
         playerChoice: choice,
         correct,
         points,
+        ...(credits[currentRound.filename] ? { credit: credits[currentRound.filename] } : {}),
       },
     ])
     setPhase('reveal')
@@ -341,6 +352,7 @@ const DailyChallenge: React.FC = () => {
                           )
                         })}
                       </div>
+                      <PhotoCreditLine credit={rd.credit} className="mt-2" />
                     </div>
                   )
                 })}
@@ -442,6 +454,7 @@ const DailyChallenge: React.FC = () => {
                 )
               })}
             </div>
+            {currentRound && <PhotoCreditLine credit={credits[currentRound.filename]} className="self-start -mt-2" />}
 
             <h2
               className={`type-display text-3xl md:text-4xl leading-none px-6 py-3 ${

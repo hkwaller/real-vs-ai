@@ -84,8 +84,8 @@ const DailyChallengeArchive: React.FC = () => {
     return (
       <GameLayout>
         <Seo
-          title="Daily Challenge Archive - Real or AI"
-          description="Browse and replay every past Real-or-AI daily challenge. See if you can still spot the AI-generated photo."
+          title="Daily Challenge Archive - Real vs AI"
+          description="Browse and replay every past Real vs AI daily challenge. See if you can still spot the AI-generated photo."
           path="/daily/archive"
           noindex
         />
@@ -107,8 +107,8 @@ const DailyChallengeArchive: React.FC = () => {
   return (
     <GameLayout>
       <Seo
-        title="Daily Challenge Archive - Real or AI"
-        description="Browse and replay every past Real-or-AI daily challenge. See if you can still spot the AI-generated photo."
+        title="Daily Challenge Archive - Real vs AI"
+        description="Browse and replay every past Real vs AI daily challenge. See if you can still spot the AI-generated photo."
         path="/daily/archive"
         noindex
       />

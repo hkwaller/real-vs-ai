@@ -6,10 +6,10 @@
 @config "../tailwind.config.js";
 
 /* ---------------------------------------------------------------------------
-   Split duel — the Real or AI design system.
+   Split duel — the Real vs AI design system.
    A is orange, B is blue. Ink text on orange, white text on blue, never the
    other way round. Flat, square, one typeface (Archivo, wide at weight 900).
-   Source of truth: the "Real or AI" design system artifact.
+   Source of truth: the "Real vs AI" design system artifact.
    ------------------------------------------------------------------------- */
 
 @layer base {
