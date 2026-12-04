@@ -4,7 +4,7 @@
  * game starts, reveals when the clock runs out or everyone has voted, and moves on. Used by the
  * web big screen (GameHost) and the Playam host phone (HostController); the TV never runs it.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { usePartyRoom } from '@/hooks/usePartyRoom'
 import { getImageUrls, loadPhotoCredits } from '@/lib/dailyChallenge'
 import { supabase } from '@/lib/supabase'
@@ -168,7 +168,9 @@ export function useHostDriver(isHost: boolean) {
     if (!isHost || showResult || !currentRound) return
     send({ type: 'reveal', round: currentRoundIndex })
   }
-  revealResultRef.current = revealResult
+  useLayoutEffect(() => {
+    revealResultRef.current = revealResult
+  })
 
   const nextRound = () => {
     if (isHost) send({ type: 'next', round: currentRoundIndex })

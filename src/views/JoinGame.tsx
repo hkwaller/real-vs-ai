@@ -172,7 +172,7 @@ const JoinGame: React.FC = () => {
                 </>
               ) : (
                 <>
-                  I'm in <ArrowRight />
+                  I&apos;m in <ArrowRight />
                 </>
               )}
             </Button>

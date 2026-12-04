@@ -116,7 +116,7 @@ export const LobbyContent: React.FC<{ code: string; settings: GameSettings; read
       {/* Blue: who's in */}
       <section className="bg-side-b text-paper px-4 md:px-14 pt-8 pb-40 lg:pb-8 flex flex-col gap-6 min-h-0">
         <div className="flex items-baseline gap-6">
-          <h2 className="type-display text-[clamp(32px,3vw,48px)] leading-none">Who's in</h2>
+          <h2 className="type-display text-[clamp(32px,3vw,48px)] leading-none">Who&apos;s in</h2>
           <span className="type-display text-[clamp(32px,3vw,48px)] leading-none text-side-a">
             {players.length}
           </span>

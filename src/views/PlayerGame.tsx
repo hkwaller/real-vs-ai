@@ -30,7 +30,7 @@ const PlayerGameContent: React.FC<{
   const [pending, setPending] = useState<{ roundId: string; choice: Side } | null>(null)
   const [timeRemaining, setTimeRemaining] = useState<number>(15)
   const [streak, setStreak] = useState(0)
-  const roundStartTimeRef = useRef<number>(Date.now())
+  const roundStartTimeRef = useRef<number>(0)
 
   const gameStatus = state?.status ?? null
   const rounds = state?.rounds ?? null
@@ -47,11 +47,14 @@ const PlayerGameContent: React.FC<{
 
   // The boss drives the game from their own device.
   const isBoss = bossPlayerId !== null && bossPlayerId === playerId
-  const [bossCommandSent, setBossCommandSent] = useState(false)
+  // A boss command locks its button until the room moves on (or refuses it, or the socket drops).
+  const roomStep = `${state?.status}|${state?.revealed}|${currentRound?.id}|${status}`
+  const [bossCommandStep, setBossCommandStep] = useState<string | null>(null)
+  const bossCommandSent = bossCommandStep === roomStep
 
   const sendBossCommand = (type: 'start' | 'reveal' | 'next') => {
     if (!isBoss) return
-    setBossCommandSent(true)
+    setBossCommandStep(roomStep)
     send(type === 'start' ? { type } : { type, round: currentRoundIndex })
   }
 
@@ -83,19 +86,12 @@ const PlayerGameContent: React.FC<{
   useEffect(() => {
     roundStartTimeRef.current = roundStartedAt ? roundStartedAt - clockOffset : Date.now()
     setTimeRemaining(Math.max(0, Math.ceil(timeLimit - (Date.now() - roundStartTimeRef.current) / 1000)))
-    setBossCommandSent(false)
-
     const interval = setInterval(() => {
       const elapsed = (Date.now() - roundStartTimeRef.current) / 1000
       setTimeRemaining(Math.max(0, Math.ceil(timeLimit - elapsed)))
     }, 250)
     return () => clearInterval(interval)
   }, [currentRound?.id, timeLimit, roundStartedAt, clockOffset])
-
-  // A boss command that the room refused (or that raced the host) unlocks the button.
-  useEffect(() => {
-    setBossCommandSent(false)
-  }, [state?.status, state?.revealed, status])
 
   const handleVote = (choice: Side) => {
     if (hasVoted || !currentRound) return
@@ -121,12 +117,12 @@ const PlayerGameContent: React.FC<{
       }
     : null
 
-  const lastStreakRoundRef = useRef<string | null>(null)
-  useEffect(() => {
-    if (!roundResult || !currentRound || lastStreakRoundRef.current === currentRound.id) return
-    lastStreakRoundRef.current = currentRound.id
+  // Count each round's result once, while rendering it (React's "adjust state on change" pattern).
+  const [streakRound, setStreakRound] = useState<string | null>(null)
+  if (roundResult && currentRound && streakRound !== currentRound.id) {
+    setStreakRound(currentRound.id)
     setStreak((s) => (roundResult.correct ? s + 1 : 0))
-  }, [roundResult?.correctChoice, currentRound?.id])
+  }
 
   // Potential points right now (mirrors host scoring with this game's time limit).
   const scoringWindow = Math.max(1, timeLimit - GRACE_PERIOD)
@@ -163,7 +159,7 @@ const PlayerGameContent: React.FC<{
           <span>Final</span>
         </div>
         <div className="flex-1 flex flex-col justify-center gap-5 px-6">
-          <h1 className="type-display text-[56px] leading-[0.9]">That's a wrap.</h1>
+          <h1 className="type-display text-[56px] leading-[0.9]">That&apos;s a wrap.</h1>
           <p className="font-semibold text-lg leading-snug text-on-ink-muted">
             The final standings are on the big screen.
           </p>
@@ -185,7 +181,7 @@ const PlayerGameContent: React.FC<{
         </div>
         <div className="flex-1 flex flex-col justify-center gap-5 px-6">
           <h1 className="type-display text-[56px] leading-[0.9] break-words">
-            You're in,
+            You&apos;re in,
             <br />
             {upperName}.
           </h1>
@@ -350,7 +346,7 @@ const PlayerGameContent: React.FC<{
             </span>
             <span>{roundLine}</span>
           </span>
-          <span className="type-display text-[30px] leading-[0.95]">Which one's real?</span>
+          <span className="type-display text-[30px] leading-[0.95]">Which one&apos;s real?</span>
         </span>
         {pictures && (
           <span className="flex-1 min-h-0 w-full flex items-center justify-start py-3">

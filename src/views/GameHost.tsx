@@ -1,5 +1,5 @@
 'use client'
-import React, { useEffect, useRef, useState, useMemo } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react'
 import { useParams, useNavigate } from '@/lib/router'
 import { trackGame } from '@/lib/playam-analytics'
 import { Button } from '@/components/ui/button'
@@ -47,12 +47,9 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
 
   const { timeLeft, revealResult, nextRound, handleSkipPicture, isReplacing } = useHostDriver(isHost)
 
-  const players = useMemo(() => {
-    if (!state) return []
-    return state.players
-      .map((p) => ({ ...p, score: state.scores[p.id] ?? 0 }))
-      .sort((a, b) => b.score - a.score)
-  }, [state?.players, state?.scores])
+  const players = state
+    ? state.players.map((p) => ({ ...p, score: state.scores[p.id] ?? 0 })).sort((a, b) => b.score - a.score)
+    : []
 
   // Back in the lobby state (a reload after "Play again"): go to the lobby.
   useEffect(() => {
@@ -84,7 +81,9 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
     }
   }, [gameStatus])
 
-  revealResultRef.current = revealResult
+  useLayoutEffect(() => {
+    revealResultRef.current = revealResult
+  })
 
   const handleKickPlayer = (id: string) => {
     send({ type: 'kick', playerId: id })
@@ -321,7 +320,7 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
     return liveVotesVisible ? `${n} ${n === 1 ? 'vote' : 'votes'}` : ''
   }
 
-  const VoterRow: React.FC<{ side: 'A' | 'B'; onBlue: boolean }> = ({ side, onBlue }) => {
+  const voterRow = (side: 'A' | 'B', onBlue: boolean) => {
     if (!revealed && !liveVotesVisible) return null
     const voters = votersFor(side)
     if (voters.length === 0) return null
@@ -357,7 +356,7 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
           <h1 className={`type-display text-right ${revealed ? (aWins ? verdictSize : loserSize) : headlineSize}`}>
             {revealed ? (aWins ? 'A was real.' : 'AI-made.') : (
               <>
-                Which one's
+                Which one&apos;s
                 <span className="sr-only"> real?</span>
               </>
             )}
@@ -373,7 +372,7 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
           <div className="w-full flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
             <div className="flex flex-col gap-2 min-w-0">
               <span className="type-label text-[clamp(14px,1.3vw,20px)]">{voteMeta('A')}</span>
-              <VoterRow side="A" onBlue={false} />
+              {voterRow('A', false)}
             </div>
             <span className={`type-display ${letterSize}`} aria-hidden="true">
               A
@@ -412,7 +411,7 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
             </span>
             <div className="flex flex-col items-end gap-2 min-w-0">
               <span className="type-label text-[clamp(14px,1.3vw,20px)]">{voteMeta('B')}</span>
-              <VoterRow side="B" onBlue />
+              {voterRow('B', true)}
             </div>
           </div>
         </section>

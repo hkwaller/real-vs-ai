@@ -117,11 +117,6 @@ const DailyChallenge: React.FC = () => {
   }, [phase, isToday])
 
   useEffect(() => {
-    if (phase !== 'playing') return
-    setRoundResult(null)
-  }, [phase === 'playing' ? currentRound?.id : null, phase])
-
-  useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setZoomedImage(null)
     }
@@ -170,6 +165,7 @@ const DailyChallenge: React.FC = () => {
       setPhase('finished')
     } else {
       setRoundIndex(nextIndex)
+      setRoundResult(null)
       setPhase('playing')
     }
   }
@@ -412,7 +408,7 @@ const DailyChallenge: React.FC = () => {
       </div>
 
       <h1 className="text-center type-display text-[32px] md:text-[44px] leading-none mb-6">
-        Which one's real?
+        Which one&apos;s real?
       </h1>
 
       <AnimatePresence mode="wait">
