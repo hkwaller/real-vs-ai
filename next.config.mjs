@@ -1,3 +1,4 @@
+import { withSentryConfig } from '@sentry/nextjs/config'
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   allowedDevOrigins: ['127.0.0.1'],
@@ -20,4 +21,13 @@ const nextConfig = {
   },
 }
 
-export default nextConfig
+// Uploads source maps to Sentry (org playam, project real-vs-ai) so stack traces show the real code.
+// Only when SENTRY_AUTH_TOKEN is set (the CI deploy); otherwise no source maps are made or uploaded.
+export default withSentryConfig(nextConfig, {
+  org: 'playam',
+  project: 'real-vs-ai',
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  sourcemaps: { disable: !process.env.SENTRY_AUTH_TOKEN, deleteSourcemapsAfterUpload: true },
+  telemetry: false,
+  silent: !process.env.CI,
+})

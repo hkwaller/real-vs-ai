@@ -12,8 +12,10 @@ import { verifyRoomTicket, type TicketHolder } from '../src/lib/roomTicket'
 import { gameSummary } from '../src/lib/playamSummary'
 import { ROOM_CODE } from '../src/lib/playam-room-code'
 import { claimRoom, refuseUnclaimed, releaseAt } from '../src/lib/roomLifecycle'
+import * as Sentry from '@sentry/cloudflare'
+import { playamSentryWorker, reportRoomHooks } from '../src/lib/playam-sentry'
 
-type Env = { Room: DurableObjectNamespace<Room>; PARTY_SECRET: string }
+type Env = { SENTRY_DSN?: string; Room: DurableObjectNamespace<RoomObject>; PARTY_SECRET: string }
 
 /** Constant-time string compare for the web server's PARTY_SECRET header. */
 function sameSecret(a: string | null, b: string): boolean {
@@ -23,7 +25,7 @@ function sameSecret(a: string | null, b: string): boolean {
   return diff === 0
 }
 
-export class Room extends Server<Env> {
+class RoomObject extends Server<Env> {
   // Idle sockets cost nothing while hibernating; onStart reloads the state on wake.
   static options = { hibernate: true }
 
@@ -152,7 +154,12 @@ export class Room extends Server<Env> {
   }
 }
 
-export default {
+// Errors go to Sentry (errors only, no personal data; src/lib/playam-sentry.ts). Off while SENTRY_DSN is empty.
+const sentryOptions = (env: Env) => playamSentryWorker('real-vs-ai', 'room', env)
+reportRoomHooks(RoomObject.prototype, error => Sentry.captureException(error))
+export const Room = Sentry.instrumentDurableObjectWithSentry(sentryOptions, RoomObject)
+
+export default Sentry.withSentry(sentryOptions, {
   async fetch(req, env) {
     const path = new URL(req.url).pathname
     if (path === '/health') return Response.json({ ok: true, displayProtocol: DISPLAY_PROTOCOL })
@@ -169,4 +176,4 @@ export default {
     })
     return res ?? new Response('Not found', { status: 404 })
   },
-} satisfies ExportedHandler<Env>
+} satisfies ExportedHandler<Env>)
