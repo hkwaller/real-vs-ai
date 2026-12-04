@@ -25,7 +25,6 @@ export default function PlayamEntry() {
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let cancelled = false
-    setFailed(false)
     claimRoom().then((code) => {
         if (cancelled) return
         if (!code) {
@@ -45,7 +44,10 @@ export default function PlayamEntry() {
     return (
       <main className="min-h-dvh bg-side-a text-ink flex flex-col justify-center gap-6 px-6">
         <h1 className="type-display text-[48px] leading-[0.9]">The room server is busy.</h1>
-        <Button variant="ink" size="lg" onClick={() => setAttempt((n) => n + 1)}>
+        <Button variant="ink" size="lg" onClick={() => {
+          setFailed(false)
+          setAttempt((n) => n + 1)
+        }}>
           Try again <ArrowRight />
         </Button>
       </main>

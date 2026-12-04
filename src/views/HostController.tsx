@@ -107,7 +107,7 @@ function Lobby({ code, name, setName, settings, setSettings }: {
 
       <section className="bg-side-b text-paper on-dark px-5 py-6 flex flex-col gap-4">
         <div className="flex items-baseline gap-4">
-          <h2 className="type-display text-[34px] leading-none">Who's in</h2>
+          <h2 className="type-display text-[34px] leading-none">Who&apos;s in</h2>
           <span className="type-display text-[34px] leading-none text-side-a">{players.length}</span>
         </div>
         <ul className="flex flex-wrap gap-2">
