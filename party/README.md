@@ -1,4 +1,4 @@
-# Real or AI realtime rooms
+# Real vs AI realtime rooms
 
 Multiplayer runs on PartyServer on Cloudflare Workers, the same setup as our other games: one hibernating SQLite Durable Object per room code. The room rules live in `src/lib/partyRoom.ts` and are shared by the Worker and the browser. The Worker validates and applies every action, computes scores from its own clock, saves the room and sends every socket its view of it (`src/lib/roomView.ts`).
 

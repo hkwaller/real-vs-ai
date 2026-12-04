@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import { ArrowRight, NameBlock, ReplayIcon, Wordmark } from '@/components/Brand'
+import { ArrowRight, NameBlock, PhotoCreditLine, ReplayIcon, Wordmark } from '@/components/Brand'
 import CountdownRing from '@/components/CountdownRing'
 import { useHostDriver } from '@/hooks/useHostDriver'
 import { Users, UserX, X, Loader2 } from 'lucide-react'
@@ -135,7 +135,7 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
       <main className="min-h-dvh lg:h-dvh grid grid-cols-1 lg:grid-cols-[minmax(0,13fr)_minmax(0,7fr)] grid-rows-[auto_auto_auto] lg:grid-rows-[minmax(0,1fr)_112px] overflow-hidden">
         <section className="bg-side-a text-ink px-6 md:px-14 pt-10 pb-11 flex flex-col justify-between gap-10 min-w-0">
           <div className="flex justify-between type-label text-[clamp(14px,1.3vw,20px)]">
-            <span>Real or AI · Final</span>
+            <span>Real vs AI · Final</span>
             <span>Winner</span>
           </div>
           <div className="flex flex-col gap-4 min-w-0">
@@ -217,14 +217,13 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
           </Button>
           </>)}
         </footer>
-        {/* Results screen - banner allowed. Popunder is player-device only, not
-            fired on this shared host display. */}
       </main>
     )
   }
 
   // Which side was real arrives with the reveal; before it, the screen doesn't know either.
   const correctChoice = state?.revealed && state.result?.round === currentRoundIndex ? state.result.correctChoice : null
+  const credit = correctChoice ? state?.result?.credit : undefined
   const leftImage = currentRound.a
   const rightImage = currentRound.b
 
@@ -370,6 +369,7 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
               className={`max-h-full max-w-full object-contain transition-opacity duration-500 ${revealed && !aWins ? 'opacity-60' : ''}`}
             />
           </div>
+          {revealed && aWins && <PhotoCreditLine credit={credit} className="text-right text-[clamp(13px,1vw,16px)]" />}
           <div className="w-full flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
             <div className="flex flex-col gap-2 min-w-0">
               <span className="type-label text-[clamp(14px,1.3vw,20px)]">{voteMeta('A')}</span>
@@ -405,6 +405,7 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
               className={`max-h-full max-w-full object-contain transition-opacity duration-500 ${revealed && aWins ? 'opacity-60' : ''}`}
             />
           </div>
+          {revealed && !aWins && <PhotoCreditLine credit={credit} className="text-[clamp(13px,1vw,16px)]" />}
           <div className="w-full flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
             <span className={`type-display ${letterSize}`} aria-hidden="true">
               B

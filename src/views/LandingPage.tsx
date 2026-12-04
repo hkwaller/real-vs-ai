@@ -79,13 +79,13 @@ const LandingPage: React.FC = () => {
 
   return (
     <div className="bg-paper text-ink overflow-x-hidden">
-      <Seo title="Real or AI - Spot the fake. Beat your friends." path="/" />
+      <Seo title="Real vs AI - Spot the fake. Beat your friends." path="/" />
 
       {/* Hero: the game itself, A against B */}
       <header className="grid grid-cols-1 md:grid-cols-2">
         <div className="bg-side-a text-ink px-4 md:px-14 pt-7 pb-10 flex flex-col gap-8">
           <nav className="flex items-center justify-between gap-4">
-            <a href="/" className="py-3" aria-label="Real or AI home">
+            <a href="/" className="py-3" aria-label="Real vs AI home">
               <Wordmark />
             </a>
             <a href="#daily" className={`${linkCls} whitespace-nowrap`}>

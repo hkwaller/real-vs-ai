@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { cleanCredit, type PhotoCredit } from './photoCredit'
 import type { GetToken } from './adminStorage'
 
 export type DailyScheduleEntry = {
@@ -18,6 +19,7 @@ export type RoundDetail = {
   playerChoice: 'A' | 'B' | null
   correct: boolean
   points: number
+  credit?: PhotoCredit
 }
 
 export type DailyScore = {
@@ -172,4 +174,27 @@ export function formatCountdown(ms: number): string {
   const m = Math.floor((totalSeconds % 3600) / 60)
   const s = totalSeconds % 60
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+}
+
+let creditsPromise: Promise<Record<string, PhotoCredit>> | null = null
+
+/** Photographer credits for Unsplash pairs, by filename. Empty when they can't be loaded. */
+export function loadPhotoCredits(): Promise<Record<string, PhotoCredit>> {
+  if (!creditsPromise) {
+    creditsPromise = fetch('/api/photo-credits')
+      .then((res) => (res.ok ? res.json() : { credits: {} }))
+      .then((body) => {
+        const credits: Record<string, PhotoCredit> = {}
+        for (const [name, value] of Object.entries(body?.credits ?? {})) {
+          const credit = cleanCredit(value)
+          if (credit) credits[name] = credit
+        }
+        return credits
+      })
+      .catch(() => {
+        creditsPromise = null
+        return {}
+      })
+  }
+  return creditsPromise
 }

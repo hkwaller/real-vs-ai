@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { applyAction, correctChoiceOf, initialRoom, type GameState } from '../lib/partyRoom'
+import { applyAction, correctChoiceOf, initialRoom, parseAction, type GameState } from '../lib/partyRoom'
 import { openImage, sharedView, viewFor } from '../lib/roomView'
 
 const secret = 'party-secret'
@@ -62,4 +62,23 @@ it('lets the Playam host take a seat, and stamps start and end times', () => {
   g = applyAction(g, 'g_host', new Set(['g_host']), { type: 'reveal', round: 0 }, 6000)
   g = applyAction(g, 'g_host', new Set(['g_host']), { type: 'next', round: 0 }, 7000)
   expect(g).toMatchObject({ status: 'finished', endedAt: 7000 })
+})
+
+it("shows an Unsplash photographer's credit only after the reveal", async () => {
+  const credit = { name: 'Ada Lens', url: 'https://unsplash.com/@ada?utm_source=real_vs_ai&utm_medium=referral' }
+  const g = playing()
+  g.rounds[0] = { ...g.rounds[0], credit }
+  expect(JSON.stringify(viewFor(await sharedView(g, secret), g, null))).not.toContain('Ada Lens')
+  const revealed = applyAction(g, 'g_host', new Set(), { type: 'reveal', round: 0 }, 2)
+  expect(viewFor(await sharedView(revealed, secret), revealed, null).result?.credit).toEqual(credit)
+  const next = applyAction(revealed, 'g_host', new Set(), { type: 'next', round: 0 }, 3)
+  expect(next.result).toBeNull()
+})
+
+it('keeps a credit only when it links to Unsplash', () => {
+  const base = round('a1')
+  const parse = (credit: unknown) => parseAction({ type: 'swap', round: 0, data: { ...base, credit } })
+  expect(parse({ name: 'Ada', url: 'https://unsplash.com/@ada' })).toMatchObject({ data: { credit: { name: 'Ada' } } })
+  expect(parse({ name: 'Ada', url: 'https://evil.example/@ada' })).toEqual({ type: 'swap', round: 0, data: base })
+  expect(parse({ name: '  ', url: 'https://unsplash.com/@ada' })).toEqual({ type: 'swap', round: 0, data: base })
 })

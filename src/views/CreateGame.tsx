@@ -93,7 +93,7 @@ const CreateGame: React.FC = () => {
   if (atFreeLimit) {
     return (
       <main className="min-h-dvh bg-side-b text-paper flex flex-col">
-        <Seo title="Create a game - Real or AI" path="/create" noindex />
+        <Seo title="Create a game - Real vs AI" path="/create" noindex />
         <div className="flex-1 w-full max-w-3xl mx-auto px-4 md:px-14 py-10 flex flex-col gap-10">
           <button
             type="button"
@@ -127,7 +127,7 @@ const CreateGame: React.FC = () => {
 
   return (
     <main className="min-h-dvh grid grid-cols-1 lg:grid-cols-2 bg-paper text-ink">
-      <Seo title="Create a game - Real or AI" path="/create" noindex />
+      <Seo title="Create a game - Real vs AI" path="/create" noindex />
       <section className="bg-side-a text-ink px-4 md:px-14 py-8 md:py-12 flex flex-col justify-between gap-12">
         <div className="flex items-center justify-between type-label text-base">
           <button type="button" onClick={() => navigate('/')} className="py-3">

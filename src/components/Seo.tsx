@@ -8,13 +8,13 @@ import type { Metadata } from 'next'
  */
 
 export const SITE_URL = 'https://realvsai.playam.app'
-export const SITE_NAME = 'Real or AI'
+export const SITE_NAME = 'Real vs AI'
 export const DEFAULT_DESCRIPTION =
   'Two photos, one is real and one is AI-generated. You get 15 seconds to spot the fake. Free multiplayer party game plus a new daily challenge - no account needed to play.'
 const DEFAULT_IMAGE = `${SITE_URL}/og-image.png`
 
 export interface SeoProps {
-  /** Full <title>. Include the brand, e.g. "Daily Challenge - Real or AI". */
+  /** Full <title>. Include the brand, e.g. "Daily Challenge - Real vs AI". */
   title: string
   description?: string
   /** Route path for canonical/og:url, e.g. "/daily". Defaults to "/". */

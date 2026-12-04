@@ -1,6 +1,6 @@
 {
-  "name": "Real or AI",
-  "short_name": "Real or AI",
+  "name": "Real vs AI",
+  "short_name": "Real vs AI",
   "description": "Spot the fake. Beat your friends. Two photos, one is AI - you get 15 seconds.",
   "start_url": "/",
   "display": "standalone",

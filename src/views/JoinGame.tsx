@@ -95,7 +95,7 @@ const JoinGame: React.FC = () => {
 
   return (
     <main className="screen-phone bg-paper text-ink md:items-center md:justify-center md:bg-side-a">
-      <Seo title="Join a game - Real or AI" path="/join" noindex />
+      <Seo title="Join a game - Real vs AI" path="/join" noindex />
       <div className="flex flex-col flex-1 w-full md:flex-none md:max-w-[440px] md:border-4 md:border-ink">
         <section className="bg-side-a text-ink px-6 pt-6 pb-8 flex flex-col gap-6">
           <div className="flex items-center justify-between type-label text-[15px]">

@@ -4,7 +4,7 @@ import { ClientOnly } from '@/app/ClientOnly'
 import { parseRoomCode } from '@/lib/playam-room-code'
 import AudienceRoom from '@/views/AudienceRoom'
 
-export const metadata: Metadata = { title: 'Real or AI TV', robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: 'Real vs AI TV', robots: { index: false, follow: false } }
 
 /** Exactly /playam/tv/<CODE> with no query: Playam (Catalogue.swift) and the platform accept nothing else. */
 export default async function Page({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<Record<string, string | string[]>> }) {

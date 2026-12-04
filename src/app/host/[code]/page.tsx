@@ -5,7 +5,7 @@ import { ClientOnly } from '@/app/ClientOnly'
 import { parseRoomCode } from '@/lib/playam-room-code'
 import HostController from '@/views/HostController'
 
-export const metadata: Metadata = { title: 'Host Real or AI', robots: { index: false, follow: false } }
+export const metadata: Metadata = { title: 'Host Real vs AI', robots: { index: false, follow: false } }
 
 /** The host's phone for one room (Playam app, under HostModel's generic `/host/…` paths). */
 export default async function Page({ params }: { params: Promise<{ code: string }> }) {
