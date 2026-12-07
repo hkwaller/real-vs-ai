@@ -18,8 +18,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Inside the Playam app: keep game chrome clear of the app's floating menu tile (index.css). */}
+        <script dangerouslySetInnerHTML={{ __html: "if(window.PlayamHost)document.documentElement.classList.add('playam-host')" }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
