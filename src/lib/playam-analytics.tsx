@@ -17,6 +17,10 @@
  * - Privacy: no names, room codes, account IDs or free text. Room codes in URLs and titles become
  *   `ROOM`, and query strings and hashes are dropped. TV, audience and framed (computer screen) views
  *   send nothing, so a connected screen never counts as a visitor.
+ * - Test and team traffic sends nothing (excluded()): automated browsers (`navigator.webdriver`: Playwright,
+ *   the playtest, preview recordings), a Playam app that says `analytics: false` (team accounts, TestFlight,
+ *   debug builds), and browsers opted out with the `playam_analytics=off` cookie on .playam.app (set by
+ *   platform /admin/analytics, or by opening any game with `?playam-analytics=off`; `=on` undoes it).
  */
 import Script from 'next/script'
 import { useEffect } from 'react'
@@ -61,10 +65,48 @@ declare global {
 const ROOM_IN_PATH = new RegExp(`(^|/)${ROOM_CODE_SOURCE}(?=/|$)`, 'gi')
 const ROOM_IN_TEXT = new RegExp(`\\b${ROOM_CODE_SOURCE}\\b`, 'g')
 
-/** TV and audience views, and anything framed (the computer screen), never report. */
+/** Cookie (and localStorage fallback) that keeps a browser out of the numbers; shared by every game on .playam.app. */
+export const OPT_OUT = 'playam_analytics'
+const OPT_OUT_PARAM = 'playam-analytics'
+const OPT_OUT_MAX_AGE = 5 * 365 * 86400
+
+function cookieDomain(): string {
+  const host = window.location.hostname
+  return host === 'playam.app' || host.endsWith('.playam.app') ? '; domain=.playam.app' : ''
+}
+
+/** `?playam-analytics=off` opts this browser out of every game's numbers, `=on` opts it back in. */
+export function applyOptOutParam(): void {
+  try {
+    const value = new URLSearchParams(window.location.search).get(OPT_OUT_PARAM)
+    if (value !== 'off' && value !== 'on') return
+    const secure = window.location.protocol === 'https:' ? '; secure' : ''
+    const age = value === 'off' ? OPT_OUT_MAX_AGE : 0
+    document.cookie = `${OPT_OUT}=off; path=/; max-age=${age}; samesite=lax${cookieDomain()}${secure}`
+    try {
+      if (value === 'off') window.localStorage.setItem(OPT_OUT, 'off')
+      else window.localStorage.removeItem(OPT_OUT)
+    } catch {}
+  } catch {}
+}
+
+/** Test and team traffic: automated browsers, an app that asks not to be counted, opted-out browsers. */
+export function excluded(): boolean {
+  try {
+    if (window.navigator.webdriver) return true
+    if ((window.PlayamHost as { analytics?: unknown } | undefined)?.analytics === false) return true
+    if (document.cookie.split(';').some(c => c.trim() === `${OPT_OUT}=off`)) return true
+    return window.localStorage.getItem(OPT_OUT) === 'off'
+  } catch {
+    return false
+  }
+}
+
+/** TV and audience views, anything framed (the computer screen), and test or team traffic never report. */
 function silent(): boolean {
   if (typeof window === 'undefined') return true
   if (isPlayamAudience() || displayRole()) return true
+  if (excluded()) return true
   try { return window.top !== window.self } catch { return true }
 }
 
@@ -94,7 +136,10 @@ export function beforeSend(_type: string, payload: UmamiPayload): UmamiPayload |
     tag: surface(),
   }
 }
-if (typeof window !== 'undefined') window.playamUmamiBeforeSend = beforeSend
+if (typeof window !== 'undefined') {
+  applyOptOutParam()
+  window.playamUmamiBeforeSend = beforeSend
+}
 
 // Events fired before the tracker has loaded wait here and go out from the Script's onLoad.
 const pending: Array<[GameEvent, Record<string, string | number>]> = []
