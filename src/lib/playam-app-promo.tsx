@@ -93,9 +93,10 @@ const CSS = `
 .pa-title{font-size:15px;line-height:1.15;text-transform:uppercase;color:#141311}
 .pa-sub{font-size:13.5px;line-height:1.38;font-weight:500;color:#57524a}
 .pa-get{flex:none;display:flex;align-items:center;height:44px;box-sizing:border-box;padding:0 16px;background:#ff4fa0;border:3px solid #141311;border-radius:12px;box-shadow:3px 3px 0 #141311;font-weight:700;font-size:15px;letter-spacing:.04em;color:#141311}
-.pa-banner{position:relative;overflow:hidden;box-sizing:border-box;width:100%;max-width:1044px;min-height:170px;display:flex;align-items:center;gap:22px;padding:0 26px;border:3px solid #141311;border-radius:18px;box-shadow:6px 6px 0 #141311;background:repeating-linear-gradient(-45deg,#faf6ec 0 26px,#f4eddc 26px 52px);color:#141311;text-align:left}
+.pa-banner{position:relative;overflow:hidden;box-sizing:border-box;width:100%;max-width:1044px;container-type:inline-size;border:3px solid #141311;border-radius:18px;box-shadow:6px 6px 0 #141311;background:repeating-linear-gradient(-45deg,#faf6ec 0 26px,#f4eddc 26px 52px);color:#141311;text-align:left}
+.pa-row{box-sizing:border-box;min-height:170px;display:flex;align-items:center;gap:22px;padding:0 26px}
 .pa-banner .pa-icon{width:76px;height:76px;border-radius:18px;border-width:3px}
-.pa-copy{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;padding:20px 0}
+.pa-copy{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px;padding:20px 0}
 .pa-kicker{font-size:12px;letter-spacing:.08em;color:#57524a}
 .pa-head{margin:0;font-size:26px;line-height:1.05;text-transform:uppercase;font-weight:400;color:#141311}
 .pa-swipe{background:#ff4fa0;padding:0 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
@@ -109,8 +110,9 @@ const CSS = `
 .pa-scan-label{font-size:12px;line-height:1.35;letter-spacing:.06em;color:#57524a}
 .pa-badge{display:block;line-height:0}
 .pa-badge img{height:40px;width:auto;display:block}
-@media (max-width:960px){.pa-peek{display:none}}
-@media (max-width:720px){.pa-banner{flex-wrap:wrap;gap:16px;padding:22px}.pa-copy{padding:0;flex-basis:100%}.pa-qr,.pa-scan-label{display:none}}
+/* Sized by the card's own width, not the window's: games place it in columns of every width. */
+@container (max-width:880px){.pa-peek{display:none}}
+@container (max-width:680px){.pa-row{flex-wrap:wrap;gap:16px;padding:22px}.pa-copy{flex:1 1 220px;padding:0}.pa-scan{flex-basis:100%}}
 @media (prefers-reduced-motion:reduce){.pa-strip{transition:none}.pa-strip:hover,.pa-strip:active{transform:none}}
 `
 const Style = () => <style>{CSS}</style>
@@ -150,34 +152,36 @@ export function PlayamAppBanner({ lang, className = '' }: { lang?: string; class
     <>
       <Style />
       <section aria-label="Playam" className={`pa-banner ${body.className} ${className}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element -- small static asset */}
-        <img src={`${ASSETS}/playam-app-icon.png`} alt="" width={76} height={76} className="pa-icon" />
-        <div className="pa-copy">
-          <span className={`pa-kicker ${mono.className}`}>{c.kicker}</span>
-          <h2 className={`pa-head ${display.className}`}>
-            {c.head[0]} <span className="pa-swipe">{c.head[1]}</span>
-          </h2>
-          <span className="pa-reasons">{c.reasons}</span>
-        </div>
-        <div className="pa-peek" aria-hidden="true">
-          <div className="pa-phone">
-            {/* eslint-disable-next-line @next/next/no-img-element -- small static asset */}
-            <img src={`${ASSETS}/playam-app-screen.jpg`} alt="" width={420} height={853} />
+        <div className="pa-row">
+          {/* eslint-disable-next-line @next/next/no-img-element -- small static asset */}
+          <img src={`${ASSETS}/playam-app-icon.png`} alt="" width={76} height={76} className="pa-icon" />
+          <div className="pa-copy">
+            <span className={`pa-kicker ${mono.className}`}>{c.kicker}</span>
+            <h2 className={`pa-head ${display.className}`}>
+              {c.head[0]} <span className="pa-swipe">{c.head[1]}</span>
+            </h2>
+            <span className="pa-reasons">{c.reasons}</span>
           </div>
-        </div>
-        <div className="pa-scan">
-          {/* eslint-disable-next-line @next/next/no-img-element -- static QR code */}
-          <img src={`${ASSETS}/app-store-qr.svg`} alt={c.qrAlt} width={92} height={92} className="pa-qr" />
-          <div className="pa-scan-side">
-            <span className={`pa-scan-label ${mono.className}`}>
-              {c.scan[0]}
-              <br />
-              {c.scan[1]}
-            </span>
-            <a href={PLAYAM_APP_STORE_URL} onClick={click} className="pa-badge">
-              {/* eslint-disable-next-line @next/next/no-img-element -- Apple's badge, used unmodified */}
-              <img src={`${ASSETS}/app-store-badge.svg`} alt={c.badgeAlt} width={120} height={40} />
-            </a>
+          <div className="pa-peek" aria-hidden="true">
+            <div className="pa-phone">
+              {/* eslint-disable-next-line @next/next/no-img-element -- small static asset */}
+              <img src={`${ASSETS}/playam-app-screen.jpg`} alt="" width={420} height={853} />
+            </div>
+          </div>
+          <div className="pa-scan">
+            {/* eslint-disable-next-line @next/next/no-img-element -- static QR code */}
+            <img src={`${ASSETS}/app-store-qr.svg`} alt={c.qrAlt} width={92} height={92} className="pa-qr" />
+            <div className="pa-scan-side">
+              <span className={`pa-scan-label ${mono.className}`}>
+                {c.scan[0]}
+                <br />
+                {c.scan[1]}
+              </span>
+              <a href={PLAYAM_APP_STORE_URL} onClick={click} className="pa-badge">
+                {/* eslint-disable-next-line @next/next/no-img-element -- Apple's badge, used unmodified */}
+                <img src={`${ASSETS}/app-store-badge.svg`} alt={c.badgeAlt} width={120} height={40} />
+              </a>
+            </div>
           </div>
         </div>
       </section>
