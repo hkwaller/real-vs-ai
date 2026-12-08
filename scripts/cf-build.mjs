@@ -34,5 +34,7 @@ for (const line of readFileSync(file, 'utf8').split('\n')) {
 }
 
 console.log(`Cloudflare build "${env}": ${Object.keys(values).join(', ')}`)
+// The landing page's picture count, taken from the live image set on every build.
+spawnSync('node', ['scripts/count-pictures.mjs'], { cwd: root, stdio: 'inherit', env: { ...process.env, ...values } })
 const result = spawnSync('npx', ['opennextjs-cloudflare', 'build'], { cwd: root, stdio: 'inherit', env: { ...process.env, ...values } })
 process.exit(result.status ?? 1)

@@ -9,7 +9,7 @@ import GameLayout from '@/components/GameLayout'
 import PairPrompt from '@/components/PairPrompt'
 import Seo from '@/components/Seo'
 import { Check, Loader2, ZoomIn, X } from 'lucide-react'
-import { ArrowRight, PhotoCreditLine } from '@/components/Brand'
+import { ArrowRight, PhotoCreditLine, RevealStamp } from '@/components/Brand'
 import type { PhotoCredit } from '@/lib/photoCredit'
 import { pairDraftId } from '@/lib/pairPrompt'
 import {
@@ -428,27 +428,15 @@ const DailyChallenge: React.FC = () => {
                 const url = opt === 'A' ? imageA : imageB
                 const isReal = opt === roundResult.correctChoice
                 const realBorder = opt === 'A' ? 'border-side-a' : 'border-side-b'
-                const realTag = opt === 'A' ? 'bg-side-a text-ink' : 'bg-side-b text-paper'
                 return (
                   <div
                     key={opt}
                     className={`relative overflow-hidden border-8 aspect-[4/3] ${
-                      isReal ? realBorder : 'border-ink'
+                      isReal ? `${realBorder} reveal-real` : 'border-ink reveal-fake'
                     }`}
                   >
-                    <img
-                      src={url}
-                      alt={`Option ${opt}`}
-                      className="w-full h-full object-cover"
-                      style={isReal ? undefined : { filter: 'saturate(.6) brightness(.8)' }}
-                    />
-                    <span
-                      className={`absolute top-0 left-0 px-3 py-1.5 type-display text-sm md:text-base ${
-                        isReal ? realTag : 'bg-ink text-paper'
-                      }`}
-                    >
-                      {isReal ? 'Real' : 'AI'}
-                    </span>
+                    <img src={url} alt={`Option ${opt}`} className="w-full h-full object-cover" />
+                    <RevealStamp real={isReal} className="absolute top-0 left-0" />
                   </div>
                 )
               })}

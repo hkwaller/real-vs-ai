@@ -9,7 +9,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { QRCodeSVG } from 'qrcode.react'
 import { Loader2, UserX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ArrowRight, PhotoCreditLine, ReplayIcon, Wordmark } from '@/components/Brand'
+import { ArrowRight, PhotoCreditLine, ReplayIcon, RevealStamp, Wordmark } from '@/components/Brand'
 import CountdownRing from '@/components/CountdownRing'
 import { GamePhoto } from '@/components/GamePhoto'
 import { PartyRoomProvider, hostGuestKey, usePartyRoom } from '@/hooks/usePartyRoom'
@@ -225,12 +225,12 @@ function Round({ driver }: { driver: ReturnType<typeof useHostDriver> }) {
         disabled={!seated || !!myVote || revealed}
         aria-label={`Vote ${side}`}
         aria-pressed={myVote === side}
-        className={`relative flex-1 min-h-0 flex items-center gap-3 px-4 py-3 text-left ${isA ? 'bg-side-a text-ink' : 'bg-side-b text-paper on-dark'} ${lost ? 'opacity-60' : ''}`}
+        className={`relative flex-1 min-h-0 flex items-center gap-3 px-4 py-3 text-left ${isA ? 'bg-side-a text-ink' : 'bg-side-b text-paper on-dark'}`}
       >
-        <GamePhoto src={isA ? round.a : round.b} alt={`Photo ${side}`} className="h-full max-w-[72%] object-contain" placeholderClassName="h-full aspect-square max-w-[72%]" />
+        <GamePhoto src={isA ? round.a : round.b} alt={`Photo ${side}`} className={`h-full max-w-[72%] object-contain ${revealed ? (lost ? 'reveal-fake' : 'reveal-real') : ''}`} placeholderClassName="h-full aspect-square max-w-[72%]" />
         <span className="flex flex-col items-start gap-1 ml-auto">
           <span className="type-display text-[72px] leading-[0.8]">{side}</span>
-          {revealed && <span className="type-label text-[13px]">{correct === side ? 'Real' : 'AI-made'}</span>}
+          {revealed && <RevealStamp real={!lost} />}
           {!revealed && myVote === side && <span className="type-label text-[13px]">Your pick</span>}
         </span>
       </button>
