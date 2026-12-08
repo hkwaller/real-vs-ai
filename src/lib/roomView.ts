@@ -127,5 +127,10 @@ export function visibleVotes(g: GameState, viewer: string | null): Record<string
 }
 
 export function viewFor(shared: Omit<RoomView, 'votes'>, g: GameState, viewer: string | null): RoomView {
-  return { ...shared, votes: visibleVotes(g, viewer) }
+  const votes = visibleVotes(g, viewer)
+  if (shared.result?.promptDraftId && (!viewer || !votes[viewer]?.choice)) {
+    const { promptDraftId: _promptDraftId, ...result } = shared.result
+    return { ...shared, result, votes }
+  }
+  return { ...shared, votes }
 }

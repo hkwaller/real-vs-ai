@@ -6,10 +6,12 @@ import { useParams, useNavigate } from '@/lib/router'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import GameLayout from '@/components/GameLayout'
+import PairPrompt from '@/components/PairPrompt'
 import Seo from '@/components/Seo'
 import { Check, Loader2, ZoomIn, X } from 'lucide-react'
 import { ArrowRight, PhotoCreditLine } from '@/components/Brand'
 import type { PhotoCredit } from '@/lib/photoCredit'
+import { pairDraftId } from '@/lib/pairPrompt'
 import {
   getTodayDate,
   fetchSchedule,
@@ -80,6 +82,7 @@ const DailyChallenge: React.FC = () => {
   const [showReview, setShowReview] = useState(false)
 
   const currentRound = rounds[roundIndex] ?? null
+  const promptDraftId = currentRound && pairDraftId(currentRound.filename)
   const [credits, setCredits] = useState<Record<string, PhotoCredit>>({})
   useEffect(() => {
     let live = true
@@ -459,6 +462,8 @@ const DailyChallenge: React.FC = () => {
             >
               {roundResult.correct ? 'Nailed it.' : 'Fooled.'}
             </h2>
+
+            {promptDraftId && <PairPrompt key={promptDraftId} draftId={promptDraftId} />}
 
             <Button size="lg" className="w-full max-w-sm" onClick={handleNext}>
               {roundIndex + 1 < rounds.length ? 'Next round' : 'See results'}

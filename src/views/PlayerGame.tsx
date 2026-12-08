@@ -7,6 +7,7 @@ import { trackGame } from '@/lib/playam-analytics'
 import { Button } from '@/components/ui/button'
 import { ArrowRight } from '@/components/Brand'
 import CountdownRing from '@/components/CountdownRing'
+import PairPrompt from '@/components/PairPrompt'
 import { PartyRoomProvider, newGuestKey, usePartyRoom } from '@/hooks/usePartyRoom'
 import { GRACE_PERIOD, type Side } from '@/lib/partyRoom'
 
@@ -274,6 +275,11 @@ const PlayerGameContent: React.FC<{
             {correctChoice}
           </span>
         </div>
+        {didVote && result?.promptDraftId && (
+          <div className="px-6 py-4">
+            <PairPrompt key={result.promptDraftId} draftId={result.promptDraftId} />
+          </div>
+        )}
         {isBoss ? (
           <Button
             size="bar"

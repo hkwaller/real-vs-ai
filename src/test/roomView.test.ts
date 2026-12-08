@@ -75,6 +75,21 @@ it("shows an Unsplash photographer's credit only after the reveal", async () => 
   expect(next.result).toBeNull()
 })
 
+it('sends the prompt lookup only to players who voted and only after the reveal', async () => {
+  const draftId = '1984663b-63ab-462a-909d-1166d5ad71bd'
+  const g = playing()
+  g.rounds[0] = { ...round(`pair_${draftId}`), id: 'round-a' }
+  const before = await sharedView(g, secret)
+  expect(JSON.stringify(viewFor(before, g, 'g_a'))).not.toContain(draftId)
+
+  const revealed = applyAction(g, 'g_host', new Set(), { type: 'reveal', round: 0 }, 2)
+  const after = await sharedView(revealed, secret)
+  expect(viewFor(after, revealed, 'g_a').result?.promptDraftId).toBe(draftId)
+  expect(viewFor(after, revealed, 'g_b').result?.promptDraftId).toBeUndefined()
+  expect(viewFor(after, revealed, null).result?.promptDraftId).toBeUndefined()
+  expect(after.result?.correctChoice).toBe(correctChoiceOf(g.rounds[0]))
+})
+
 it('keeps a credit only when it links to Unsplash', () => {
   const base = round('a1')
   const parse = (credit: unknown) => parseAction({ type: 'swap', round: 0, data: { ...base, credit } })

@@ -7,6 +7,7 @@
  */
 
 import { cleanCredit, type PhotoCredit } from './photoCredit'
+import { pairDraftId } from './pairPrompt'
 
 export type Side = 'A' | 'B'
 export type RevealMode = 'instant' | 'after_round'
@@ -17,7 +18,7 @@ export type RoundData = { id: string; realImageUrl: string; aiImageUrl: string; 
 export type Player = { id: string; name: string }
 /** `remaining` is seconds left on the server clock when the vote landed. */
 export type Vote = { choice: Side; remaining: number }
-export type RoundResult = { round: number; correctChoice: Side; points: Record<string, number>; credit?: PhotoCredit }
+export type RoundResult = { round: number; correctChoice: Side; points: Record<string, number>; credit?: PhotoCredit; promptDraftId?: string }
 
 export type GameState = {
   /** Identity of the big-screen device that opened the room. */
@@ -178,7 +179,13 @@ function reveal(g: GameState) {
     if (points[id] > 0) g.scores[id] = (g.scores[id] ?? 0) + points[id]
   }
   g.stats = { totalVotes: g.stats.totalVotes + Object.keys(g.votes).length, wrongVotes: g.stats.wrongVotes + wrong }
-  g.result = { round: g.roundIndex, correctChoice, points, ...(round.credit ? { credit: round.credit } : {}) }
+  const filename = round.aiImageUrl.split(/[?#]/, 1)[0].split('/').at(-1) ?? ''
+  const promptDraftId = pairDraftId(filename)
+  g.result = {
+    round: g.roundIndex, correctChoice, points,
+    ...(round.credit ? { credit: round.credit } : {}),
+    ...(promptDraftId ? { promptDraftId } : {}),
+  }
   g.revealed = true
 }
 
