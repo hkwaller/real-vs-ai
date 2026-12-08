@@ -1,6 +1,7 @@
 import React from 'react'
 import { cn } from '@/lib/utils'
 import { UNSPLASH_HOME, type PhotoCredit } from '@/lib/photoCredit'
+import { Check, X } from 'lucide-react'
 
 /** The wordmark: plain wide type, no logo mark. */
 export const Wordmark: React.FC<{ className?: string }> = ({ className }) => (
@@ -93,5 +94,33 @@ export const PhotoCreditLine: React.FC<{ credit?: PhotoCredit | null; className?
         Unsplash
       </a>
     </p>
+  )
+}
+
+/**
+ * The verdict stamped on a revealed photo: an ink block with a tick on the real one, a paper
+ * block with a cross on the AI one. Pair it with `reveal-real` / `reveal-fake` on the photo.
+ */
+export const RevealStamp: React.FC<{ real: boolean; size?: 'md' | 'lg'; className?: string }> = ({
+  real,
+  size = 'md',
+  className,
+}) => {
+  const Icon = real ? Check : X
+  return (
+    <span
+      className={cn(
+        'reveal-stamp type-display inline-flex items-center leading-none whitespace-nowrap pointer-events-none',
+        size === 'lg'
+          ? 'gap-2 px-[clamp(10px,1vw,18px)] py-[clamp(6px,0.7vw,12px)] text-[clamp(18px,2vw,36px)]'
+          : 'gap-1.5 px-2.5 py-1.5 text-sm md:text-base',
+        real ? 'bg-ink text-paper' : 'bg-paper text-ink border-ink',
+        !real && (size === 'lg' ? 'border-[clamp(3px,0.3vw,5px)]' : 'border-[3px]'),
+        className,
+      )}
+    >
+      <Icon aria-hidden="true" strokeWidth={3.5} className="size-[1em] shrink-0" />
+      {real ? 'Real' : 'AI-made'}
+    </span>
   )
 }

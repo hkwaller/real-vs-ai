@@ -8,6 +8,10 @@ import Seo from '@/components/Seo'
 import DailyChallengeCard from '@/components/DailyChallengeCard'
 import { ArrowRight, Wordmark } from '@/components/Brand'
 import { fetchSchedule, getImageUrls, getTodayDate } from '@/lib/dailyChallenge'
+// Counted from the live image set on every deploy (scripts/count-pictures.mjs).
+import pictureCount from '@/generated/picture-count.json'
+
+const pictureTotal = pictureCount.pairs * 2
 
 interface GameRecord {
   players?: { name: string; score: number }[]
@@ -180,9 +184,24 @@ const LandingPage: React.FC = () => {
             Two photos on the TV. One is real, one is AI. Everyone votes from their phone, and
             faster right answers score more.
           </p>
-          <span className="type-label text-[15px] text-on-ink-muted">
-            Free to play · No account for your first games
-          </span>
+          <div className="flex flex-col gap-2 items-start md:items-end">
+            <p className="flex items-baseline gap-3 md:justify-end">
+              <span className="type-display text-[clamp(64px,7vw,112px)] leading-[0.8] tracking-[-0.03em] text-side-a tabular-nums">
+                {pictureTotal.toLocaleString('en-US')}
+              </span>
+              <span className="type-display text-[clamp(20px,2vw,28px)] leading-[0.95]">
+                pictures
+                <br />
+                to tell apart
+              </span>
+            </p>
+            <span className="type-label text-[15px]">
+              {pictureCount.pairs.toLocaleString('en-US')} real · {pictureCount.pairs.toLocaleString('en-US')} AI-made
+            </span>
+            <span className="type-label text-[15px] text-on-ink-muted">
+              Free to play · No account for your first games
+            </span>
+          </div>
         </div>
       </section>
 
