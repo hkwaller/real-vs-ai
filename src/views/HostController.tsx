@@ -11,6 +11,7 @@ import { Loader2, UserX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ArrowRight, PhotoCreditLine, ReplayIcon, Wordmark } from '@/components/Brand'
 import CountdownRing from '@/components/CountdownRing'
+import { GamePhoto } from '@/components/GamePhoto'
 import { PartyRoomProvider, hostGuestKey, usePartyRoom } from '@/hooks/usePartyRoom'
 import { useHostDriver } from '@/hooks/useHostDriver'
 import { usePlayamAccount } from '@/hooks/usePlayamAccount'
@@ -91,13 +92,17 @@ function Lobby({ code, name, setName, settings, setSettings }: {
 
   return (
     <main className="min-h-dvh flex flex-col bg-paper text-ink">
-      <section className="bg-side-a text-ink px-5 pt-5 pb-6 flex flex-col gap-5" style={{ paddingTop: 'max(20px, env(safe-area-inset-top, 0px))' }}>
-        <Wordmark className="text-lg" />
+      <section className="playam-top bg-side-a text-ink px-5 pb-6 flex flex-col gap-5">
+        <div className="playam-lane"><Wordmark className="text-lg" /></div>
         <div className="flex items-end justify-between gap-3">
           <div className="flex flex-col gap-2 min-w-0">
             <Label>Party code</Label>
             <span className="type-display text-[clamp(56px,17vw,96px)] leading-[0.78] tracking-[-0.02em]">{code}</span>
-            <Label className="truncate">Join at {window.location.host}</Label>
+            {/* Two lines, so the address is never cut off next to the QR code. */}
+            <Label className="flex flex-col [overflow-wrap:anywhere]">
+              <span>Join at</span>
+              <span>{window.location.host}</span>
+            </Label>
           </div>
           <div className="bg-paper p-2 w-[96px] aspect-square shrink-0" role="img" aria-label={`QR code to join room ${code}`}>
             <QRCodeSVG value={joinUrl} size={128} className="w-full h-full" bgColor="#FFFFFF" fgColor="#0E0E0E" aria-hidden="true" />
@@ -222,7 +227,7 @@ function Round({ driver }: { driver: ReturnType<typeof useHostDriver> }) {
         aria-pressed={myVote === side}
         className={`relative flex-1 min-h-0 flex items-center gap-3 px-4 py-3 text-left ${isA ? 'bg-side-a text-ink' : 'bg-side-b text-paper on-dark'} ${lost ? 'opacity-60' : ''}`}
       >
-        <img src={isA ? round.a : round.b} alt={`Photo ${side}`} className="h-full max-w-[72%] object-contain" />
+        <GamePhoto src={isA ? round.a : round.b} alt={`Photo ${side}`} className="h-full max-w-[72%] object-contain" placeholderClassName="h-full aspect-square max-w-[72%]" />
         <span className="flex flex-col items-start gap-1 ml-auto">
           <span className="type-display text-[72px] leading-[0.8]">{side}</span>
           {revealed && <span className="type-label text-[13px]">{correct === side ? 'Real' : 'AI-made'}</span>}
@@ -234,7 +239,7 @@ function Round({ driver }: { driver: ReturnType<typeof useHostDriver> }) {
 
   return (
     <main className="h-dvh flex flex-col overflow-hidden bg-ink">
-      <div className="flex justify-between items-center px-5 h-12 shrink-0 bg-ink text-paper on-dark" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
+      <div className="round-bar flex justify-between items-center gap-3 px-5 shrink-0 bg-ink text-paper on-dark">
         <Label>Round {state.roundIndex + 1}/{total}</Label>
         <Label>{revealed ? (myVote ? (myPoints > 0 ? `+${myPoints} pts` : 'Fooled') : 'The verdict') : `${voted} of ${state.players.length} voted`}</Label>
       </div>
@@ -287,8 +292,8 @@ function Results() {
   const rank = (score: number) => 1 + players.filter((o) => o.score > score).length
   return (
     <main className="min-h-dvh flex flex-col">
-      <section className="bg-side-a text-ink px-5 pb-8 flex flex-col gap-4" style={{ paddingTop: 'max(24px, env(safe-area-inset-top, 0px))' }}>
-        <Label>Real vs AI · Final</Label>
+      <section className="playam-top bg-side-a text-ink px-5 pb-8 flex flex-col gap-4">
+        <Label className="playam-lane">Real vs AI · Final</Label>
         <h1 className="type-display text-[clamp(52px,17vw,88px)] leading-[0.85] break-words">{(winner?.name ?? 'Nobody').toUpperCase()}</h1>
         <span className="type-display text-[36px] leading-none">{winner ? `Takes it · ${winner.score}` : 'No winner.'}</span>
         {fooled !== null && <Label>{fooled}% fooled by the AI</Label>}

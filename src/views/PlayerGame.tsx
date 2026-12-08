@@ -7,6 +7,7 @@ import { trackGame } from '@/lib/playam-analytics'
 import { Button } from '@/components/ui/button'
 import { ArrowRight } from '@/components/Brand'
 import CountdownRing from '@/components/CountdownRing'
+import { GamePhoto } from '@/components/GamePhoto'
 import PairPrompt from '@/components/PairPrompt'
 import { PartyRoomProvider, newGuestKey, usePartyRoom } from '@/hooks/usePartyRoom'
 import { GRACE_PERIOD, type Side } from '@/lib/partyRoom'
@@ -356,7 +357,7 @@ const PlayerGameContent: React.FC<{
         </span>
         {pictures && (
           <span className="flex-1 min-h-0 w-full flex items-center justify-start py-3">
-            <img src={currentRound.a} alt="Photo A" className="max-h-full max-w-[78%] object-contain" />
+            <GamePhoto src={currentRound.a} alt="Photo A" className="max-h-full max-w-[78%] object-contain" placeholderClassName="h-full aspect-square max-w-[78%]" />
           </span>
         )}
         <span className={`type-display self-end leading-[0.74] tracking-[-0.04em] ${pictures ? 'text-[clamp(72px,22vw,110px)]' : 'text-[clamp(150px,50vw,220px)]'}`}>
@@ -373,7 +374,7 @@ const PlayerGameContent: React.FC<{
         <span className={`type-display leading-[0.74] tracking-[-0.04em] ${pictures ? 'text-[clamp(72px,22vw,110px)]' : 'text-[clamp(150px,50vw,220px)]'}`}>B</span>
         {pictures && (
           <span className="flex-1 min-h-0 w-full flex items-center justify-end py-3">
-            <img src={currentRound.b} alt="Photo B" className="max-h-full max-w-[78%] object-contain" />
+            <GamePhoto src={currentRound.b} alt="Photo B" className="max-h-full max-w-[78%] object-contain" placeholderClassName="h-full aspect-square max-w-[78%]" />
           </span>
         )}
         <span className="type-label text-[15px] self-end">Faster scores more</span>

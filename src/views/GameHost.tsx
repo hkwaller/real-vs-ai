@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/dialog'
 import { ArrowRight, NameBlock, PhotoCreditLine, ReplayIcon, Wordmark } from '@/components/Brand'
 import CountdownRing from '@/components/CountdownRing'
+import { GamePhoto } from '@/components/GamePhoto'
 import { useHostDriver } from '@/hooks/useHostDriver'
 import { Users, UserX, X, Loader2 } from 'lucide-react'
 import { PartyRoomProvider, hostGuestKey, usePartyRoom } from '@/hooks/usePartyRoom'
@@ -362,10 +363,11 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
             )}
           </h1>
           <div className="flex-1 min-h-0 w-full flex justify-end">
-            <img
+            <GamePhoto
               src={leftImage}
               alt="Photo A"
               className={`max-h-full max-w-full object-contain transition-opacity duration-500 ${revealed && !aWins ? 'opacity-60' : ''}`}
+              placeholderClassName="h-full aspect-square max-w-full"
             />
           </div>
           {revealed && aWins && <PhotoCreditLine credit={credit} className="text-right text-[clamp(13px,1vw,16px)]" />}
@@ -398,10 +400,11 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
             {revealed ? (aWins ? 'AI-made.' : 'B was real.') : 'Real?'}
           </span>
           <div className="flex-1 min-h-0 w-full flex justify-start">
-            <img
+            <GamePhoto
               src={rightImage}
               alt="Photo B"
               className={`max-h-full max-w-full object-contain transition-opacity duration-500 ${revealed && aWins ? 'opacity-60' : ''}`}
+              placeholderClassName="h-full aspect-square max-w-full"
             />
           </div>
           {revealed && !aWins && <PhotoCreditLine credit={credit} className="text-[clamp(13px,1vw,16px)]" />}

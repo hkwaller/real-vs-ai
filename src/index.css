@@ -189,6 +189,68 @@
   padding-bottom: max(24px, env(safe-area-inset-bottom, 0px));
 }
 
+/* Inside the Playam app, the app floats its menu tile over the top-left corner of the web view:
+   12pt in, 44pt square, 4pt below the safe area. A .playam-lane row (in a px-5 container) sits
+   level with the tile and starts past it; .playam-top puts the first row level with it. */
+.playam-top {
+  padding-top: max(20px, env(safe-area-inset-top, 0px));
+}
+.playam-host .playam-top {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 4px);
+}
+.playam-host .playam-lane {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding-left: 52px;
+}
+/* The host's round bar: 48px below the status bar (the padding used to eat its height). */
+.round-bar {
+  height: calc(48px + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+}
+.playam-host .round-bar {
+  padding-left: 72px;
+}
+
+/* Round photos (GamePhoto): stripes sweep while a photo loads, then it develops in. */
+.photo-wait {
+  position: relative;
+  display: block;
+  overflow: hidden;
+}
+.photo-wait::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  /* The classic seamless stripe tile: two stripes per 40px square. */
+  background: linear-gradient(-45deg, currentColor 25%, transparent 25% 50%, currentColor 50% 75%, transparent 75%) 0 0 / 40px 40px;
+  opacity: 0.14;
+  animation: photo-wait 0.9s linear infinite;
+}
+.photo-loading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.photo-in {
+  animation: photo-in 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+@keyframes photo-wait {
+  to {
+    background-position: 40px 0;
+  }
+}
+@keyframes photo-in {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+    filter: blur(12px) saturate(0.4);
+  }
+}
+
 /* The seam timer: the one round thing in the system. */
 .seam-disc {
   box-sizing: border-box;
