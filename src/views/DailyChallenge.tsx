@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import PairPrompt from '@/components/PairPrompt'
 import Seo from '@/components/Seo'
 import { Check, Loader2, ZoomIn, X } from 'lucide-react'
-import { ArrowRight, PhotoCreditLine, RevealStamp, Wordmark } from '@/components/Brand'
+import { ArrowRight, PhotoCreditLine, Wordmark } from '@/components/Brand'
 import type { PhotoCredit } from '@/lib/photoCredit'
 import { pairDraftId } from '@/lib/pairPrompt'
 import {
@@ -412,9 +412,6 @@ const DailyChallenge: React.FC = () => {
                 revealed ? (wins ? 'reveal-real' : `reveal-fake ${isA ? 'origin-top-right' : 'origin-top-left'}`) : ''
               }`}
             />
-            {revealed && (
-              <RevealStamp real={wins} size="lg" className={`absolute top-0 left-0 ${isA ? 'md:left-auto md:right-0' : ''}`} />
-            )}
             {!revealed && (
               <button
                 type="button"
@@ -550,7 +547,6 @@ function ResultPhoto({ side, src, real, small }: { side: 'A' | 'B'; src: string;
     <div className={`${field} relative ${small ? 'p-3 md:p-5' : 'p-5'} flex items-center justify-center`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs */}
       <img src={src} alt={`Photo ${side}`} className={`w-full aspect-[4/3] object-cover ${real ? 'reveal-real' : 'reveal-fake'}`} />
-      <RevealStamp real={real} className="absolute top-3 left-3 md:top-5 md:left-5" />
     </div>
   )
 }
