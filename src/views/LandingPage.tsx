@@ -114,9 +114,10 @@ const LandingPage: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => navigate('/create')}
-                  className="h-14 md:h-[72px] px-4 md:px-7 bg-ink text-paper type-display text-lg md:text-[26px] whitespace-nowrap inline-flex items-center justify-between md:justify-start gap-3 hover:brightness-[1.3] transition-[filter]"
+                  className="cta-sweep h-14 md:h-[72px] px-4 md:px-7 bg-ink text-paper type-display text-lg md:text-[26px] whitespace-nowrap inline-flex items-center justify-between md:justify-start gap-3"
                 >
-                  Start a party <ArrowRight />
+                  <span className="cta-sweep__label">Start a party</span>
+                  <ArrowRight className="cta-sweep__arrow" />
                 </button>
               )}
               <button

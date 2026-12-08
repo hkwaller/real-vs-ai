@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import { ArrowRight, NameBlock, PhotoCreditLine, ReplayIcon, RevealStamp, Wordmark } from '@/components/Brand'
+import { ArrowRight, NameBlock, PhotoCreditLine, ReplayIcon, Wordmark } from '@/components/Brand'
 import CountdownRing from '@/components/CountdownRing'
 import { GamePhoto } from '@/components/GamePhoto'
 import { useHostDriver } from '@/hooks/useHostDriver'
@@ -362,14 +362,13 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
               </>
             )}
           </h1>
-          <div className="relative flex-1 min-h-0 w-full flex justify-end items-start">
+          <div className="flex-1 min-h-0 w-full flex justify-end items-start">
             <GamePhoto
               src={leftImage}
               alt="Photo A"
               className={`max-h-full max-w-full object-contain ${revealed ? (aWins ? 'reveal-real' : 'reveal-fake origin-top-right') : ''}`}
               placeholderClassName="h-full aspect-square max-w-full"
             />
-            {revealed && <RevealStamp real={aWins} size="lg" className="absolute top-0 right-0" />}
           </div>
           {revealed && aWins && <PhotoCreditLine credit={credit} className="text-right text-[clamp(13px,1vw,16px)]" />}
           <div className="w-full flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
@@ -400,14 +399,13 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
           >
             {revealed ? (aWins ? 'AI-made.' : 'B was real.') : 'Real?'}
           </span>
-          <div className="relative flex-1 min-h-0 w-full flex justify-start items-start">
+          <div className="flex-1 min-h-0 w-full flex justify-start items-start">
             <GamePhoto
               src={rightImage}
               alt="Photo B"
               className={`max-h-full max-w-full object-contain ${revealed ? (aWins ? 'reveal-fake origin-top-left' : 'reveal-real') : ''}`}
               placeholderClassName="h-full aspect-square max-w-full"
             />
-            {revealed && <RevealStamp real={!aWins} size="lg" className="absolute top-0 left-0" />}
           </div>
           {revealed && !aWins && <PhotoCreditLine credit={credit} className="text-[clamp(13px,1vw,16px)]" />}
           <div className="w-full flex flex-wrap items-end justify-between gap-x-4 gap-y-2">

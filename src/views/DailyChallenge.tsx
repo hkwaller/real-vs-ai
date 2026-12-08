@@ -3,13 +3,12 @@
 // Consult playam-monetization.monetizationBreakReached; no ad SDK or event is invoked here.
 import React, { useEffect, useState } from 'react'
 import { useParams, useNavigate } from '@/lib/router'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion'
 import { Button } from '@/components/ui/button'
-import GameLayout from '@/components/GameLayout'
 import PairPrompt from '@/components/PairPrompt'
 import Seo from '@/components/Seo'
 import { Check, Loader2, ZoomIn, X } from 'lucide-react'
-import { ArrowRight, PhotoCreditLine, RevealStamp } from '@/components/Brand'
+import { ArrowRight, PhotoCreditLine, Wordmark } from '@/components/Brand'
 import type { PhotoCredit } from '@/lib/photoCredit'
 import { pairDraftId } from '@/lib/pairPrompt'
 import {
@@ -58,6 +57,7 @@ function prettyDate(date: string): string {
 const DailyChallenge: React.FC = () => {
   const { date: dateParam } = useParams<{ date?: string }>()
   const navigate = useNavigate()
+  const reduceMotion = useReducedMotion()
 
   const date = dateParam ?? getTodayDate()
   const isToday = date === getTodayDate()
@@ -182,184 +182,169 @@ const DailyChallenge: React.FC = () => {
     else navigator.clipboard.writeText(text)
   }
 
+  // A full-screen message on the blue field (loading, nothing scheduled).
+  const message = (title: string, body?: React.ReactNode, actions?: React.ReactNode) => (
+    <main className="min-h-dvh bg-side-b text-paper on-dark flex flex-col">
+      {seo}
+      <div className="playam-top px-5 md:px-14 pt-6 flex justify-between type-label text-[15px]">
+        <a href="/" className="playam-lane hover:underline underline-offset-4">
+          <Wordmark className="text-lg" />
+        </a>
+        <span>Daily · {prettyDate(date)}</span>
+      </div>
+      <div className="flex-1 flex flex-col justify-center gap-6 px-5 md:px-14 py-12">
+        <h1 className="type-display text-[clamp(48px,9vw,120px)] leading-[0.88] tracking-[-0.03em]">{title}</h1>
+        {body}
+      </div>
+      {actions}
+    </main>
+  )
+
   // --- Loading ---
   if (phase === 'loading') {
-    return (
-      <GameLayout>
-        {seo}
-        <div className="border-4 border-ink p-10 max-w-sm mx-auto text-center space-y-5">
-          <Loader2 className="w-10 h-10 text-ink mx-auto animate-spin" strokeWidth={3} />
-          <h1 className="type-display text-2xl leading-none">Loading daily challenge…</h1>
-        </div>
-      </GameLayout>
+    return message(
+      'Loading.',
+      <Loader2 className="w-10 h-10 animate-spin motion-reduce:animate-none" strokeWidth={3} aria-label="Loading the daily challenge" />,
     )
   }
 
   // --- No challenge ---
   if (phase === 'no_challenge') {
-    return (
-      <GameLayout>
-        {seo}
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="border-4 border-ink p-8 max-w-md mx-auto text-center space-y-6"
-        >
-          <div>
-            <h1 className="type-display text-4xl leading-[0.95]">No challenge today.</h1>
-            <p className="font-medium text-text-muted mt-3">
-              {isToday
-                ? 'Check back for a new pair.'
-                : `Nothing was scheduled for ${date}.`}
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3 justify-center">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/')}>
-              Home
-            </Button>
-            <Button variant="secondary" size="sm" onClick={() => navigate('/daily/archive')}>
-              Past challenges
-            </Button>
-          </div>
-        </motion.div>
-      </GameLayout>
+    return message(
+      'No challenge today.',
+      <p className="font-semibold text-xl leading-snug text-on-blue-muted max-w-[34ch]">
+        {isToday ? 'Check back soon for a new pair.' : `Nothing was scheduled for ${prettyDate(date)}.`}
+      </p>,
+      <div className="grid grid-cols-2 shrink-0">
+        <Button variant="ink" size="bar" className="text-xl md:text-[26px]" onClick={() => navigate('/daily/archive')}>
+          Past challenges <ArrowRight />
+        </Button>
+        <Button variant="default" size="bar" className="text-xl md:text-[26px]" onClick={() => navigate('/')}>
+          Home <ArrowRight />
+        </Button>
+      </div>,
     )
   }
 
-  // --- Results (already done or just finished) - design 3h ---
+  // --- Results (already done or just finished) ---
   if ((phase === 'already_done' || phase === 'finished') && existingScore) {
     const details = existingScore.roundDetails ?? []
     const correctCount = details.filter((r) => r.correct).length
     const totalRounds = details.length || existingScore.rounds
     const streak = computeStreak()
+    const won = correctCount >= totalRounds / 2
+    const verdict =
+      correctCount === totalRounds
+        ? totalRounds === 1 ? 'You spotted the real photo.' : 'A perfect score. Incredible eye.'
+        : won
+          ? 'Nice eye. The AI didn’t fool you much today.'
+          : 'The AI got you today. Come back tomorrow.'
 
     return (
-      <GameLayout>
+      <main className="min-h-dvh bg-ink text-paper on-dark flex flex-col">
         {seo}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          className="max-w-md mx-auto flex flex-col"
+        <motion.section
+          initial={reduceMotion ? false : { opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: [0.2, 0, 0, 1] }}
+          className={`${won ? 'bg-side-a text-ink' : 'bg-side-b text-paper'} playam-top px-5 md:px-14 pt-6 pb-10 md:pb-14`}
         >
-          {/* Score field */}
-          <div className="bg-side-a text-ink p-6 md:p-8">
-            <p className="type-label text-sm">Daily challenge · {prettyDate(date)}</p>
-            <h1 className="type-display text-[52px] md:text-[64px] leading-[0.9] mt-3">
-              {correctCount} out of {totalRounds}.
-            </h1>
-          </div>
-          <p className="font-semibold text-lg mt-5">
-            {correctCount === totalRounds
-              ? totalRounds === 1 ? 'You spotted the real photo.' : 'A perfect score. Incredible eye.'
-              : correctCount >= totalRounds / 2
-                ? 'Nice eye - the AI didn’t fool you much today.'
-                : 'The AI got you today. Come back tomorrow.'}
-          </p>
-
-          {/* Result tiles */}
-          <div className="flex items-center gap-2 mt-5">
-            {details.map((rd, i) => (
-              <div
-                key={i}
-                aria-label={rd.correct ? `Round ${i + 1}: right` : `Round ${i + 1}: fooled`}
-                className={`w-12 h-12 flex items-center justify-center ${
-                  rd.correct ? 'bg-side-a text-ink' : 'bg-ink text-paper'
-                }`}
-              >
-                {rd.correct ? (
-                  <Check className="w-6 h-6" strokeWidth={3} />
-                ) : (
-                  <X className="w-6 h-6" strokeWidth={3} />
-                )}
-              </div>
-            ))}
-          </div>
-
-          {streak > 0 && (
-            <p className="type-label text-sm self-start border-4 border-ink px-3 py-2 mt-5">
-              {streak}-day streak
-            </p>
-          )}
-
-          <div className="w-full mt-8 space-y-3">
-            <Button size="lg" className="w-full px-4 text-lg sm:text-2xl" onClick={handleShare}>
-              Challenge a friend
-            </Button>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <Button variant="ghost" size="sm" onClick={() => setShowReview((v) => !v)}>
-                {totalRounds === 1 ? 'Review the pair' : 'Review rounds'}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => navigate('/')}>
-                Home
-              </Button>
+          <div className="max-w-[1280px] mx-auto flex flex-col gap-8">
+            <div className="flex justify-between gap-4 type-label text-[15px]">
+              <a href="/" className="playam-lane hover:underline underline-offset-4">
+                <Wordmark className="text-lg" />
+              </a>
+              <span>Daily · {prettyDate(date)}</span>
             </div>
+            <h1 className="type-display text-[clamp(64px,13vw,200px)] leading-[0.82] tracking-[-0.04em]">
+              {correctCount} of {totalRounds}.
+            </h1>
+            <p className="font-semibold text-[clamp(19px,2vw,26px)] leading-snug max-w-[30ch]">{verdict}</p>
+            <ol className="flex flex-wrap gap-2" aria-label="Your rounds">
+              {details.map((rd, i) => (
+                <li
+                  key={i}
+                  aria-label={rd.correct ? `Round ${i + 1}: right` : `Round ${i + 1}: fooled`}
+                  className={`size-14 md:size-16 flex items-center justify-center ${
+                    rd.correct ? 'bg-ink text-paper' : won ? 'bg-paper text-ink' : 'bg-side-b-deep text-paper'
+                  }`}
+                >
+                  {rd.correct ? <Check className="size-7" strokeWidth={3.5} /> : <X className="size-7" strokeWidth={3.5} />}
+                </li>
+              ))}
+            </ol>
           </div>
+        </motion.section>
 
-          {isToday && (
-            <p className="type-label text-sm text-text-muted mt-6">
-              Next challenge in <span className="text-ink tabular-nums">{countdown}</span>
-            </p>
-          )}
+        {/* Streak and the next challenge, on ink */}
+        <section className="px-5 md:px-14 py-8 md:py-10">
+          <div className="max-w-[1280px] mx-auto flex flex-wrap gap-x-14 gap-y-6">
+            <div className="flex flex-col gap-1">
+              <span className="type-label text-[15px] text-on-ink-muted">Streak</span>
+              <span className="type-display text-[clamp(40px,5vw,72px)] leading-[0.9] text-side-a tabular-nums">
+                {streak} {streak === 1 ? 'day' : 'days'}
+              </span>
+            </div>
+            {isToday && (
+              <div className="flex flex-col gap-1">
+                <span className="type-label text-[15px] text-on-ink-muted">Next challenge in</span>
+                <span className="type-display text-[clamp(40px,5vw,72px)] leading-[0.9] tabular-nums">{countdown}</span>
+              </div>
+            )}
+          </div>
+        </section>
 
-          {/* Review rounds (toggle) */}
-          <AnimatePresence>
-            {showReview && details.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="w-full mt-6 space-y-4 overflow-hidden text-left"
-              >
+        <div className="grid grid-cols-1 sm:grid-cols-[2fr_1fr_1fr] mt-auto">
+          <Button size="bar" className="text-2xl md:text-[30px]" onClick={handleShare}>
+            Challenge a friend <ArrowRight />
+          </Button>
+          <Button variant="secondary" size="bar" className="h-20 sm:h-[112px] text-lg md:text-xl" onClick={() => setShowReview((v) => !v)} aria-expanded={showReview}>
+            {showReview ? 'Hide' : totalRounds === 1 ? 'Review the pair' : 'Review rounds'}
+          </Button>
+          <Button variant="paper" size="bar" className="h-20 sm:h-[112px] text-lg md:text-xl" onClick={() => navigate('/')}>
+            Home <ArrowRight />
+          </Button>
+        </div>
+
+        {/* Review rounds (toggle) */}
+        <AnimatePresence>
+          {showReview && details.length > 0 && (
+            <motion.section
+              initial={reduceMotion ? false : { opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, height: 0 }}
+              className="overflow-hidden pad-bottom-safe"
+            >
+              <div className="max-w-[1280px] mx-auto px-5 md:px-14 pt-8 flex flex-col gap-10">
                 {details.map((rd, i) => {
                   const imgA = rd.isRealLeft ? rd.realImageUrl : rd.aiImageUrl
                   const imgB = rd.isRealLeft ? rd.aiImageUrl : rd.realImageUrl
                   return (
-                    <div key={rd.roundId} className="border-4 border-ink p-3">
-                      <div className="flex items-center justify-between mb-3">
-                        <span className="type-label text-sm">{totalRounds === 1 ? 'Image pair' : `Round ${i + 1}`}</span>
-                        <span
-                          className={`type-label text-xs px-2 py-1 ${
-                            rd.correct ? 'bg-side-a text-ink' : 'bg-ink text-paper'
-                          }`}
-                        >
-                          {rd.correct ? 'Right' : 'Fooled'}
-                        </span>
+                    <article key={rd.roundId} className="flex flex-col gap-3">
+                      <div className="flex items-center justify-between type-label text-[15px] border-b-2 border-paper pb-2">
+                        <span>{totalRounds === 1 ? 'The pair' : `Round ${i + 1}`}</span>
+                        <span className={rd.correct ? 'text-side-a' : 'text-on-ink-muted'}>{rd.correct ? 'Right' : 'Fooled'}</span>
                       </div>
-                      <div className="grid grid-cols-2 gap-2">
-                        {(['A', 'B'] as const).map((opt) => {
-                          const url = opt === 'A' ? imgA : imgB
-                          const isReal = opt === rd.correctChoice
-                          const realTag = opt === 'A' ? 'bg-side-a text-ink' : 'bg-side-b text-paper'
-                          return (
-                            <div
-                              key={opt}
-                              className="relative overflow-hidden border-4 border-ink aspect-[4/3]"
-                            >
-                              <img
-                                src={url}
-                                alt={`Option ${opt}`}
-                                className="w-full h-full object-cover"
-                              />
-                              <span
-                                className={`absolute bottom-0 left-0 px-2 py-1 type-label text-xs ${
-                                  isReal ? realTag : 'bg-ink text-paper'
-                                }`}
-                              >
-                                {isReal ? 'Real' : 'AI'}
-                              </span>
-                            </div>
-                          )
-                        })}
+                      <div className="grid grid-cols-2">
+                        {(['A', 'B'] as const).map((opt) => (
+                          <ResultPhoto
+                            key={opt}
+                            side={opt}
+                            src={opt === 'A' ? imgA : imgB}
+                            real={opt === rd.correctChoice}
+                            small
+                          />
+                        ))}
                       </div>
-                      <PhotoCreditLine credit={rd.credit} className="mt-2" />
-                    </div>
+                      <PhotoCreditLine credit={rd.credit} />
+                    </article>
                   )
                 })}
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </motion.div>
-      </GameLayout>
+              </div>
+            </motion.section>
+          )}
+        </AnimatePresence>
+      </main>
     )
   }
 
@@ -369,6 +354,8 @@ const DailyChallenge: React.FC = () => {
   const imageA = isRealLeft ? currentRound.realImageUrl : currentRound.aiImageUrl
   const imageB = isRealLeft ? currentRound.aiImageUrl : currentRound.realImageUrl
   const streak = computeStreak()
+  const revealed = phase === 'reveal' && !!roundResult
+  const aWins = roundResult?.correctChoice === 'A'
 
   // progress squares state
   const squares = rounds.map((_, i) => {
@@ -377,138 +364,145 @@ const DailyChallenge: React.FC = () => {
     return 'upcoming'
   })
 
+  // One side of the split: its field, the question or verdict, the photo and the vote bar.
+  const field = (side: 'A' | 'B') => {
+    const isA = side === 'A'
+    const url = isA ? imageA : imageB
+    const wins = revealed && (isA ? aWins : !aWins)
+    const loses = revealed && !wins
+    const ground = isA
+      ? `${loses ? 'bg-side-a-tint' : 'bg-side-a'} text-ink`
+      : `${loses ? 'bg-side-b-deep' : 'bg-side-b'} text-paper on-dark`
+    const heading = revealed
+      ? wins ? `${side} was real.` : 'AI-made.'
+      : isA ? 'Which one’s' : 'real?'
+    return (
+      <section
+        className={`split-field ${ground} flex flex-col min-h-0 min-w-0 overflow-hidden`}
+        style={{ flexGrow: revealed ? (wins ? 7 : 3) : 1, flexBasis: 0 }}
+      >
+        <div
+          className={`flex-1 min-h-0 flex flex-col gap-3 md:gap-5 px-5 md:px-[clamp(20px,3.5vw,56px)] pt-4 md:pt-8 pb-4 ${
+            isA ? 'md:items-end' : 'md:items-start'
+          }`}
+        >
+          <div className={`flex items-end justify-between gap-4 w-full ${isA ? 'md:flex-row-reverse' : ''}`}>
+            <h2
+              className={`type-display leading-[0.9] tracking-[-0.02em] ${isA ? 'md:text-right' : ''} ${
+                revealed
+                  ? wins
+                    ? 'text-[clamp(30px,8vw,48px)] md:text-[clamp(44px,5.5vw,96px)]'
+                    : 'whitespace-nowrap text-[clamp(22px,6vw,32px)] md:text-[clamp(26px,2.4vw,44px)]'
+                  : 'text-[clamp(24px,6.5vw,36px)] md:text-[clamp(36px,4vw,64px)]'
+              }`}
+            >
+              {heading}
+            </h2>
+            <span className="type-display text-[clamp(44px,12vw,64px)] md:text-[clamp(72px,7vw,120px)] leading-[0.75] shrink-0" aria-hidden="true">
+              {side}
+            </span>
+          </div>
+          <div className={`relative flex-1 min-h-0 w-full flex items-start ${isA ? 'md:justify-end' : ''}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs, sized by the field */}
+            <img
+              src={url}
+              alt={`Photo ${side}`}
+              onClick={() => setZoomedImage(url)}
+              className={`max-h-full max-w-full object-contain cursor-zoom-in ${
+                revealed ? (wins ? 'reveal-real' : `reveal-fake ${isA ? 'origin-top-right' : 'origin-top-left'}`) : ''
+              }`}
+            />
+            {!revealed && (
+              <button
+                type="button"
+                onClick={() => setZoomedImage(url)}
+                aria-label={`Zoom photo ${side}`}
+                className={`absolute top-0 left-0 ${isA ? 'md:left-auto md:right-0' : ''} size-11 flex items-center justify-center bg-ink text-paper hover:brightness-[1.3] transition-[filter] cursor-zoom-in`}
+              >
+                <ZoomIn className="size-5" strokeWidth={3} />
+              </button>
+            )}
+          </div>
+        </div>
+        {!revealed && (
+          <button
+            type="button"
+            onClick={() => handleVote(side)}
+            className={`vote-bar group shrink-0 h-16 md:h-[96px] px-5 md:px-[clamp(20px,3.5vw,56px)] flex items-center justify-between gap-4 type-display text-xl md:text-[clamp(22px,2vw,32px)] cursor-pointer ${
+              isA ? 'bg-ink text-paper' : 'bg-paper text-side-b'
+            }`}
+          >
+            {side} is real
+            <ArrowRight className="transition-transform duration-200 ease-out group-hover:translate-x-1.5 motion-reduce:transition-none" />
+          </button>
+        )}
+      </section>
+    )
+  }
+
   return (
-    <GameLayout className="max-w-5xl">
+    <main className="h-dvh flex flex-col overflow-hidden bg-ink">
       {seo}
-      {/* Top strip */}
-      <div className="flex items-center justify-between mb-6 flex-wrap gap-3 border-b-2 border-ink pb-4">
-        <span className="type-label text-sm">Daily challenge · {prettyDate(date)}</span>
+      {/* Ink bar: where you are in today's challenge */}
+      <div className="round-bar playam-top shrink-0 flex items-center justify-between gap-3 px-5 md:px-14 bg-ink text-paper on-dark type-label text-[13px] md:text-[15px]">
+        <span className="playam-lane">Daily · {prettyDate(date)}</span>
         {rounds.length > 1 && (
-          <div className="flex items-center gap-2">
+          <ol className="flex items-center gap-1.5" aria-label={`Round ${roundIndex + 1} of ${rounds.length}`}>
             {squares.map((s, i) => (
-              <div
+              <li
                 key={i}
-                className={`w-4 h-4 ${
+                className={`size-3.5 md:size-4 ${
                   s === 'correct'
                     ? 'bg-side-a'
                     : s === 'wrong'
-                      ? 'bg-ink'
+                      ? 'bg-paper/30'
                       : s === 'current'
-                        ? 'border-4 border-ink bg-paper'
-                        : 'border-2 border-text-placeholder bg-paper'
+                        ? 'border-[3px] border-paper'
+                        : 'border-2 border-paper/30'
                 }`}
               />
             ))}
-          </div>
+          </ol>
         )}
-        {streak > 0 ? (
-          <span className="type-label text-sm">{streak}-day streak</span>
-        ) : rounds.length > 1 ? (
-          <span className="type-label text-sm text-text-muted">
-            Round {roundIndex + 1} of {rounds.length}
-          </span>
-        ) : null}
+        <span className="text-right">
+          {streak > 0 ? `${streak}-day streak` : rounds.length > 1 ? `Round ${roundIndex + 1}/${rounds.length}` : 'Spot the fake'}
+        </span>
       </div>
 
-      <h1 className="text-center type-display text-[32px] md:text-[44px] leading-none mb-6">
-        Which one&apos;s real?
-      </h1>
+      {/* The split: stacked on phones, side by side from md up */}
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row">
+        {field('A')}
+        {field('B')}
+      </div>
 
-      <AnimatePresence mode="wait">
-        {phase === 'reveal' && roundResult ? (
-          <motion.div
-            key="reveal"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="flex flex-col items-center gap-5"
-          >
-            <div className="grid grid-cols-2 gap-4 w-full">
-              {(['A', 'B'] as const).map((opt) => {
-                const url = opt === 'A' ? imageA : imageB
-                const isReal = opt === roundResult.correctChoice
-                const realBorder = opt === 'A' ? 'border-side-a' : 'border-side-b'
-                return (
-                  <div
-                    key={opt}
-                    className={`relative overflow-hidden border-8 aspect-[4/3] ${
-                      isReal ? `${realBorder} reveal-real` : 'border-ink reveal-fake'
-                    }`}
-                  >
-                    <img src={url} alt={`Option ${opt}`} className="w-full h-full object-cover" />
-                    <RevealStamp real={isReal} className="absolute top-0 left-0" />
-                  </div>
-                )
-              })}
+      {/* The verdict band */}
+      {revealed && roundResult && (
+        <motion.div
+          initial={reduceMotion ? false : { y: '100%' }}
+          animate={{ y: 0 }}
+          transition={{ duration: 0.3, ease: [0.2, 0, 0, 1] }}
+          className="shrink-0 bg-ink text-paper on-dark"
+        >
+          <div className="flex flex-col md:flex-row md:items-stretch">
+            <div className="flex-1 flex flex-col gap-2 px-5 md:px-14 py-4 md:py-5 min-w-0">
+              <div className="flex items-baseline gap-4">
+                <span className="type-display text-[clamp(32px,6vw,56px)] leading-[0.9]">
+                  {roundResult.correct ? 'Nailed it.' : 'Fooled.'}
+                </span>
+                <span className={`type-display text-[clamp(24px,4vw,40px)] leading-[0.9] ${roundResult.correct ? 'text-side-a' : 'text-on-ink-muted'}`}>
+                  +{roundResult.points}
+                </span>
+              </div>
+              <PhotoCreditLine credit={credits[currentRound.filename]} />
+              {promptDraftId && <PairPrompt key={promptDraftId} draftId={promptDraftId} />}
             </div>
-            {currentRound && <PhotoCreditLine credit={credits[currentRound.filename]} className="self-start -mt-2" />}
-
-            <h2
-              className={`type-display text-3xl md:text-4xl leading-none px-6 py-3 ${
-                roundResult.correct ? 'bg-side-a text-ink' : 'bg-ink text-paper'
-              }`}
-            >
-              {roundResult.correct ? 'Nailed it.' : 'Fooled.'}
-            </h2>
-
-            {promptDraftId && <PairPrompt key={promptDraftId} draftId={promptDraftId} />}
-
-            <Button size="lg" className="w-full max-w-sm" onClick={handleNext}>
+            <Button size="bar" className="md:w-auto md:min-w-[380px] h-20 md:h-auto md:min-h-[112px] text-2xl md:text-[30px] pad-bottom-safe md:pb-0" onClick={handleNext}>
               {roundIndex + 1 < rounds.length ? 'Next round' : 'See results'}
               <ArrowRight />
             </Button>
-          </motion.div>
-        ) : (
-          <motion.div
-            key="playing"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="flex flex-col items-center gap-4"
-          >
-            <div className="grid grid-cols-2 gap-4 w-full">
-              {(['A', 'B'] as const).map((opt) => {
-                const url = opt === 'A' ? imageA : imageB
-                const badge = opt === 'A' ? 'bg-side-a text-ink' : 'bg-side-b text-paper'
-                return (
-                  <motion.div
-                    key={opt}
-                    className="relative aspect-[4/3] cursor-zoom-in border-4 border-ink overflow-hidden"
-                    onClick={() => setZoomedImage(url)}
-                  >
-                    <div
-                      className={`absolute top-0 left-0 w-11 h-11 md:w-14 md:h-14 flex items-center justify-center type-display text-xl md:text-2xl z-20 ${badge}`}
-                    >
-                      {opt}
-                    </div>
-                    <img src={url} alt={`Option ${opt}`} className="w-full h-full object-cover" />
-                    {opt === 'A' && (
-                      <span className="absolute bottom-0 right-0 flex items-center gap-1.5 bg-ink text-paper px-3 py-1.5 type-label text-xs">
-                        <ZoomIn className="w-3.5 h-3.5" strokeWidth={3} /> Tap to zoom
-                      </span>
-                    )}
-                  </motion.div>
-                )
-              })}
-            </div>
-
-            <div className="grid grid-cols-2 gap-4 w-full">
-              <button
-                onClick={() => handleVote('A')}
-                className="h-16 md:h-[72px] bg-side-a text-ink type-display text-base sm:text-xl md:text-2xl hover:brightness-[0.92] active:brightness-[0.84] transition-[filter] duration-150 cursor-pointer"
-              >
-                A is real
-              </button>
-              <button
-                onClick={() => handleVote('B')}
-                className="h-16 md:h-[72px] bg-side-b text-paper type-display text-base sm:text-xl md:text-2xl hover:brightness-[0.92] active:brightness-[0.84] transition-[filter] duration-150 cursor-pointer"
-              >
-                B is real
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+          </div>
+        </motion.div>
+      )}
 
       {/* Lightbox */}
       <AnimatePresence>
@@ -522,26 +516,38 @@ const DailyChallenge: React.FC = () => {
             onClick={() => setZoomedImage(null)}
           >
             <motion.div
-              initial={{ scale: 0.96, opacity: 0 }}
+              initial={reduceMotion ? false : { scale: 0.96, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.96, opacity: 0 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="relative max-w-3xl w-full"
+              className="relative max-w-5xl w-full"
               onClick={(e) => e.stopPropagation()}
             >
               <button
                 onClick={() => setZoomedImage(null)}
                 aria-label="Close"
-                className="absolute -top-3 -right-3 z-10 w-11 h-11 flex items-center justify-center bg-paper text-ink border-4 border-ink hover:brightness-[0.92] transition-[filter] cursor-pointer"
+                className="absolute -top-3 -right-3 z-10 w-11 h-11 flex items-center justify-center bg-paper text-ink hover:brightness-[0.92] transition-[filter] cursor-pointer"
               >
                 <X className="w-5 h-5" strokeWidth={3} />
               </button>
-              <img src={zoomedImage} alt="Zoomed" className="w-full max-h-[85vh] object-contain" />
+              {/* eslint-disable-next-line @next/next/no-img-element -- storage URL */}
+              <img src={zoomedImage} alt="Zoomed photo" className="w-full max-h-[88vh] object-contain" />
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
-    </GameLayout>
+    </main>
+  )
+}
+
+/** A photo in the review list: on its side's field, framed or drained like the live reveal. */
+function ResultPhoto({ side, src, real, small }: { side: 'A' | 'B'; src: string; real: boolean; small?: boolean }) {
+  const field = side === 'A' ? (real ? 'bg-side-a' : 'bg-side-a-tint') : real ? 'bg-side-b' : 'bg-side-b-deep'
+  return (
+    <div className={`${field} relative ${small ? 'p-3 md:p-5' : 'p-5'} flex items-center justify-center`}>
+      {/* eslint-disable-next-line @next/next/no-img-element -- storage URLs */}
+      <img src={src} alt={`Photo ${side}`} className={`w-full aspect-[4/3] object-cover ${real ? 'reveal-real' : 'reveal-fake'}`} />
+    </div>
   )
 }
 
