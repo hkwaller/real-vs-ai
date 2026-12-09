@@ -1,6 +1,6 @@
 'use client'
 /**
- * Playam analytics: Umami pageviews plus three game events, the same in every game.
+ * Playam analytics: Umami pageviews plus four game events and three daily events, the same in every game.
  *
  * Canonical in playam/Integration/playam-analytics.tsx. `python3 scripts/sync-adapter.py` copies it
  * into each game's lib/ (src/lib/ for Football Bingo); do not edit the copies. See docs/ADDING_A_GAME.md.
@@ -9,7 +9,7 @@
  *
  * - Mount <PlayamAnalytics game="<id>" /> once in the root layout. It loads the tracker in production
  *   builds only, and the tracker only sends from the game's production hostname (data-domains).
- * - Call trackGame() for the three events. Events go from one client each: `game_created` and
+ * - Call trackGame() for the four events. Events go from one client each: `game_created`, `game_started` and
  *   `game_completed` from the host, `player_joined` from the player who joined.
  * - `tv_connected` / `computer_connected` are sent by <PlayamAnalytics> itself, from the host phone in the
  *   Playam app, when a TV (AirPlay or cable) or a computer screen is connected and ready: once per kind per game opened.
@@ -41,16 +41,36 @@ export const UMAMI_SITES = {
   nvwls: { websiteId: 'b7a7e05b-0333-433d-8183-16064f973f1d', domain: 'nvwls.playam.app' },
   population: { websiteId: 'b637db64-5b76-40c0-a9f2-5f4afedd7a53', domain: 'population.playam.app' },
   'real-vs-ai': { websiteId: 'fa9864a3-2eab-4808-9f81-0c8c7d420d95', domain: 'realvsai.playam.app' },
+  'toms-00s-quiz': { websiteId: 'c499c790-126a-4848-ae5e-e44b25bccb8c', domain: '00s.playam.app' },
 } as const satisfies Record<string, { websiteId: string; domain: string }>
 export type AnalyticsGame = keyof typeof UMAMI_SITES
 
 /**
  * - `game_created`: the host made a room or started a local game. Once per room/game.
+ * - `game_started`: play began (the room left its lobby, or a solo/local game dealt its first question or round).
+ *   Once per game, from the host; a rematch counts again. Created → started is the lobby drop-off,
+ *   started → completed the mid-game drop-off.
  * - `game_completed`: a whole game finished (not a round). Once per game, from the host.
  * - `player_joined`: a player (not the host) joined a room. Once per room, from that player.
  * - `tv_connected` / `computer_connected`: sent by <PlayamAnalytics>, not by games (see above).
+ *
+ * Daily puzzles report only these (never game_created / game_started / game_completed):
+ * - `daily_started`: the day's puzzle began (first question shown or first input). `once` = `daily:<YYYY-MM-DD>`.
+ * - `daily_completed`: the day's puzzle finished, results shown. `once` = `daily:<YYYY-MM-DD>`.
+ * - `daily_shared`: share or copy tapped on the results. `once` = `daily-share:<YYYY-MM-DD>`.
+ *   The date is the game's UTC puzzle key and only builds the `once` key; it is never sent. `mode` is the daily
+ *   variant id where a game has several, else `daily`; `players` is 1 or left out.
  */
-export type GameEvent = 'game_created' | 'game_completed' | 'player_joined' | 'tv_connected' | 'computer_connected'
+export type GameEvent =
+  | 'game_created'
+  | 'game_started'
+  | 'game_completed'
+  | 'player_joined'
+  | 'tv_connected'
+  | 'computer_connected'
+  | 'daily_started'
+  | 'daily_completed'
+  | 'daily_shared'
 /** Only ids and counts. `mode` is the game's mode id (for example `multiplayer`, `local`, `classic`). */
 export type GameEventData = { mode?: string; players?: number }
 
