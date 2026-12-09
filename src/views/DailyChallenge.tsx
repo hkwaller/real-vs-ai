@@ -11,6 +11,7 @@ import { Check, Loader2, ZoomIn, X } from 'lucide-react'
 import { ArrowRight, PhotoCreditLine, Wordmark } from '@/components/Brand'
 import type { PhotoCredit } from '@/lib/photoCredit'
 import { pairDraftId } from '@/lib/pairPrompt'
+import { trackGame } from '@/lib/playam-analytics'
 import {
   getTodayDate,
   fetchSchedule,
@@ -111,6 +112,12 @@ const DailyChallenge: React.FC = () => {
     load()
   }, [date, isToday])
 
+  // Daily play has its own events, never game_*. Past days played from the archive count as `archive`.
+  const dailyMode = isToday ? 'daily' : 'archive'
+  useEffect(() => {
+    if (phase === 'playing' && roundIndex === 0) trackGame('daily_started', { mode: dailyMode, players: 1 }, `daily:${date}`)
+  }, [phase, roundIndex, date, dailyMode])
+
   useEffect(() => {
     if ((phase !== 'already_done' && phase !== 'finished') || !isToday) return
     const tick = () => setCountdown(formatCountdown(msUntilMidnight()))
@@ -164,6 +171,7 @@ const DailyChallenge: React.FC = () => {
         roundDetails,
       }
       saveDailyScore(date, result)
+      trackGame('daily_completed', { mode: dailyMode, players: 1 }, `daily:${date}`)
       setExistingScore(result)
       setPhase('finished')
     } else {
@@ -178,6 +186,7 @@ const DailyChallenge: React.FC = () => {
     const correct = details.filter((r) => r.correct).length
     const grid = details.map((r) => (r.correct ? '🟩' : '🟥')).join('')
     const text = `Real vs AI - Daily challenge\n${correct}/${details.length} ${grid}\nCan you beat me? 🤖`
+    trackGame('daily_shared', { mode: dailyMode }, `daily-share:${date}`)
     if (navigator.share) navigator.share({ text }).catch(() => {})
     else navigator.clipboard.writeText(text)
   }
