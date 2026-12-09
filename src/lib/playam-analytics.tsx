@@ -35,6 +35,7 @@ export const UMAMI_SITES = {
   'animal-game': { websiteId: 'f6370270-dac6-4ddf-b8a8-3509e07f7af3', domain: 'wildguess.playam.app' },
   'daves-90s-quiz': { websiteId: '0a6cefa5-5dc2-4197-9f3d-5d0a56c34216', domain: '90s.playam.app' },
   'football-bingo': { websiteId: '06db195b-898b-4f23-a271-694df16b9535', domain: 'bingo.playam.app' },
+  hitparade: { websiteId: 'faaa632f-1f0f-41d1-9bc0-a9e357ed433d', domain: 'hitparade.playam.app' },
   ish: { websiteId: '64f0b68b-5288-4288-95cf-4c8c886ee201', domain: 'ish.playam.app' },
   'museum-of-nonsense': { websiteId: '12d9de88-f7d5-4d79-ad92-9bf45e3a3360', domain: 'museumofnonsense.playam.app' },
   niche: { websiteId: '7b3b3f84-fb82-4fa4-8ae8-cf08f2f1603f', domain: 'niche.playam.app' },
