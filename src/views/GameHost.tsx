@@ -69,6 +69,14 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
     return () => document.removeEventListener('keydown', handler)
   }, [readOnly])
 
+  // Analytics: play began (created → started is the lobby drop-off). Once per game generation.
+  useEffect(() => {
+    if (readOnly || !isHost || gameStatus !== 'playing' || !state?.gameSession) return
+    trackGame('game_started', { mode: 'multiplayer', players: players.length }, `${code}:${state.gameSession}`)
+    // Count the players once, when the game starts.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readOnly, isHost, gameStatus, state?.gameSession, code])
+
   // History save when the game ends.
   useEffect(() => {
     if (readOnly || gameStatus !== 'finished') return

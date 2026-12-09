@@ -67,6 +67,8 @@ function usePlayamRoom(code: string) {
     const key = `${code}:${gameSession}:${type}`
     if (reported.has(key)) return
     reported.add(key)
+    // Play began (created → started is the lobby drop-off); gameSession is stamped by `start`.
+    if (!finished && state?.status === 'playing') trackGame('game_started', { mode: 'multiplayer', players: state.players.length }, `${code}:${gameSession}`)
     if (finished) trackGame('game_completed', { mode: 'multiplayer', players: state?.players.length ?? 0 }, `${code}:${gameSession}`)
     if (playamHost()) void reportGameSession(type, { room: code, gameSession }).catch(() => reported.delete(key))
   }, [code, gameSession, finished])
