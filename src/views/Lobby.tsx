@@ -8,6 +8,7 @@ import { ArrowRight, Wordmark } from '@/components/Brand';
 import { Check, Copy, Link2 } from 'lucide-react';
 import { PartyRoomProvider, hostGuestKey, usePartyRoom } from '@/hooks/usePartyRoom';
 import type { Settings as GameSettings } from '@/lib/partyRoom';
+import { trackGame, qrJoinUrl } from '@/lib/playam-analytics'
 
 /**
  * The lobby on the big screen. `readOnly` is the Playam TV during setup: it follows the
@@ -47,6 +48,7 @@ export const LobbyContent: React.FC<{ code: string; settings: GameSettings; read
 
   const copy = (what: 'code' | 'link') => {
     navigator.clipboard.writeText(what === 'code' ? code : joinUrl);
+    trackGame('invite_shared', { how: 'copy' }, `${code}:copy`);
     setCopied(what);
     setTimeout(() => setCopied(null), 2000);
   };
@@ -98,7 +100,7 @@ export const LobbyContent: React.FC<{ code: string; settings: GameSettings; read
         </div>
         <div className="flex flex-row md:flex-col items-end md:items-stretch justify-between gap-4 self-end">
           <div className="bg-paper p-4 w-[clamp(140px,17vw,300px)] aspect-square">
-            <QRCodeSVG value={joinUrl} size={256} className="w-full h-full" bgColor="#FFFFFF" fgColor="#0E0E0E" />
+            <QRCodeSVG value={qrJoinUrl(joinUrl)} size={256} className="w-full h-full" bgColor="#FFFFFF" fgColor="#0E0E0E" />
           </div>
           {!readOnly && <div className="flex flex-col sm:flex-row md:flex-col gap-2">
             <Button variant="ink" size="sm" onClick={() => copy('code')}>

@@ -17,7 +17,7 @@ import { useHostDriver } from '@/hooks/useHostDriver'
 import { usePlayamAccount } from '@/hooks/usePlayamAccount'
 import { DEFAULT_SETTINGS, type Settings, type Side } from '@/lib/partyRoom'
 import { playamHost, presentAudience, reportGameSession } from '@/lib/playam-host'
-import { trackGame } from '@/lib/playam-analytics'
+import { trackGame, qrJoinUrl } from '@/lib/playam-analytics'
 import { Stepper } from '@/views/CreateGame'
 
 const SETTINGS_KEY = 'rvai_playam_settings'
@@ -68,7 +68,7 @@ function usePlayamRoom(code: string) {
     if (reported.has(key)) return
     reported.add(key)
     // Play began (created → started is the lobby drop-off); gameSession is stamped by `start`.
-    if (!finished && state?.status === 'playing') trackGame('game_started', { mode: 'multiplayer', players: state.players.length }, `${code}:${gameSession}`)
+    if (!finished && state?.status === 'playing') trackGame('game_started', { mode: 'multiplayer', players: state.players.length, length: state.settings?.rounds }, `${code}:${gameSession}`)
     if (finished) trackGame('game_completed', { mode: 'multiplayer', players: state?.players.length ?? 0 }, `${code}:${gameSession}`)
     if (playamHost()) void reportGameSession(type, { room: code, gameSession }).catch(() => reported.delete(key))
   }, [code, gameSession, finished])
@@ -107,7 +107,7 @@ function Lobby({ code, name, setName, settings, setSettings }: {
             </Label>
           </div>
           <div className="bg-paper p-2 w-[96px] aspect-square shrink-0" role="img" aria-label={`QR code to join room ${code}`}>
-            <QRCodeSVG value={joinUrl} size={128} className="w-full h-full" bgColor="#FFFFFF" fgColor="#0E0E0E" aria-hidden="true" />
+            <QRCodeSVG value={qrJoinUrl(joinUrl)} size={128} className="w-full h-full" bgColor="#FFFFFF" fgColor="#0E0E0E" aria-hidden="true" />
           </div>
         </div>
       </section>
@@ -316,7 +316,7 @@ function Results() {
           </li>
         ))}
       </ol>
-      <Button size="bar" className="pad-bottom-safe h-auto min-h-[112px]" onClick={() => send({ type: 'rematch' })}>
+      <Button size="bar" className="pad-bottom-safe h-auto min-h-[112px]" onClick={() => { send({ type: 'rematch' }); trackGame('game_rematched', { mode: 'multiplayer', players: state?.players.length }) }}>
         Play again <ReplayIcon />
       </Button>
     </main>

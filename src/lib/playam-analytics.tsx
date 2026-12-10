@@ -1,6 +1,6 @@
 'use client'
 /**
- * Playam analytics: Umami pageviews plus four game events and three daily events, the same in every game.
+ * Playam analytics: Umami pageviews plus the game, daily and feature events below, the same in every game.
  *
  * Canonical in playam/Integration/playam-analytics.tsx. `python3 scripts/sync-adapter.py` copies it
  * into each game's lib/ (src/lib/ for Football Bingo); do not edit the copies. See docs/ADDING_A_GAME.md.
@@ -9,8 +9,8 @@
  *
  * - Mount <PlayamAnalytics game="<id>" /> once in the root layout. It loads the tracker in production
  *   builds only, and the tracker only sends from the game's production hostname (data-domains).
- * - Call trackGame() for the four events. Events go from one client each: `game_created`, `game_started` and
- *   `game_completed` from the host, `player_joined` from the player who joined.
+ * - Call trackGame() for the events. Events go from one client each: `game_created`, `game_started`,
+ *   `game_rematched` and `game_completed` from the host, `player_joined` from the player who joined.
  * - `tv_connected` / `computer_connected` are sent by <PlayamAnalytics> itself, from the host phone in the
  *   Playam app, when a TV (AirPlay or cable) or a computer screen is connected and ready: once per kind per game opened.
  * - Every pageview and event is tagged `app` (hosting from the Playam app, window.PlayamHost) or `web`.
@@ -55,6 +55,20 @@ export type AnalyticsGame = keyof typeof UMAMI_SITES
  * - `player_joined`: a player (not the host) joined a room. Once per room, from that player.
  * - `tv_connected` / `computer_connected`: sent by <PlayamAnalytics>, not by games (see above).
  *
+ * Also sent (2026-12-10), each with only ids, counts or a bucket:
+ * - `game_rematched`: the host started a rematch. Sent next to that rematch's `game_started`, so started still
+ *   counts every game played and rematched / completed is the rematch rate. `once` = the new gameSession.
+ * - `invite_shared`: the host tapped share or copy on an invite link. `how`: `share` or `copy`. Once per room and how.
+ * - `player_joined` carries `via`: `qr` (scanned a code that links with `?via=qr`, see qrJoinUrl()), `code` (typed
+ *   the room code: the join form goes on with `?via=code`, or pass `typed`) or `link` (opened a shared link). Use joinVia().
+ * - `game_started` may carry the host's settings: `length` (rounds or questions), `difficulty` (an id) and
+ *   `categories` (how many were picked). Leave out what a game doesn't have.
+ * - `how_to_play_opened`: the rules or how-to-play view opened. Once per tab.
+ * - `feature_used`: a game's own feature, `feature` = a fixed id per game (for example `ai-challenge`, `hint`).
+ *   Once per game session and feature where it can repeat (pass `once`).
+ * - `language_changed`: the player picked another language. `to`: the language code.
+ * - `host_gated`: the web hosting gate sent this visitor to the app (playam-web-gate.ts). `platform`. Once per tab.
+ *
  * Daily puzzles report only these (never game_created / game_started / game_completed):
  * - `daily_started`: the day's puzzle began (first question shown or first input). `once` = `daily:<YYYY-MM-DD>`.
  * - `daily_completed`: the day's puzzle finished, results shown. `once` = `daily:<YYYY-MM-DD>`.
@@ -65,15 +79,43 @@ export type AnalyticsGame = keyof typeof UMAMI_SITES
 export type GameEvent =
   | 'game_created'
   | 'game_started'
+  | 'game_rematched'
   | 'game_completed'
   | 'player_joined'
+  | 'invite_shared'
+  | 'how_to_play_opened'
+  | 'feature_used'
+  | 'language_changed'
+  | 'host_gated'
   | 'tv_connected'
   | 'computer_connected'
   | 'daily_started'
   | 'daily_completed'
   | 'daily_shared'
 /** Only ids and counts. `mode` is the game's mode id (for example `multiplayer`, `local`, `classic`). */
-export type GameEventData = { mode?: string; players?: number }
+export type GameEventData = {
+  mode?: string
+  players?: number
+  /** player_joined: how the player arrived. */
+  via?: JoinVia
+  /** invite_shared: the button used. */
+  how?: 'share' | 'copy'
+  /** game_started: rounds or questions in the game. */
+  length?: number
+  /** game_started: the difficulty id, where a game has one. */
+  difficulty?: string
+  /** game_started: how many categories the host picked. */
+  categories?: number
+  /** feature_used: a fixed feature id. */
+  feature?: string
+  /** language_changed: the new language code. */
+  to?: string
+  /** host_gated: ios, android or desktop. */
+  platform?: string
+}
+export type JoinVia = 'qr' | 'code' | 'link'
+const TEXT_FIELDS = ['mode', 'via', 'how', 'difficulty', 'feature', 'to', 'platform'] as const
+const COUNT_FIELDS = ['players', 'length', 'categories'] as const
 
 type UmamiPayload = Record<string, unknown>
 declare global {
@@ -157,8 +199,52 @@ export function beforeSend(_type: string, payload: UmamiPayload): UmamiPayload |
     tag: surface(),
   }
 }
+/** The query parameter a QR code's join link carries, read once on arrival and remembered for the tab. */
+export const JOIN_VIA_PARAM = 'via'
+const VIA_KEY = 'playam.analytics.via'
+
+/** A join URL for a QR code: the same link plus `?via=qr`, so the player's `player_joined` says `via: qr`. */
+export function qrJoinUrl(url: string): string {
+  return withVia(url, 'qr')
+}
+
+/** The same link plus `?via=<via>`: `qr` for QR codes, `code` where the join form goes on after a typed room code. */
+export function withVia(url: string, via: 'qr' | 'code'): string {
+  try {
+    const parsed = new URL(url, typeof window === 'undefined' ? 'https://playam.app' : window.location.origin)
+    parsed.searchParams.set(JOIN_VIA_PARAM, via)
+    return /^https?:/i.test(url) ? parsed.toString() : `${parsed.pathname}${parsed.search}${parsed.hash}`
+  } catch {
+    return url
+  }
+}
+
+const viaParam = (): JoinVia | null => {
+  const value = new URLSearchParams(window.location.search).get(JOIN_VIA_PARAM)
+  return value === 'qr' || value === 'code' ? value : null
+}
+
+function rememberVia(): void {
+  try {
+    const via = viaParam()
+    if (via) window.sessionStorage.setItem(VIA_KEY, via)
+  } catch {}
+}
+
+/** How this player reached the room: `code` when they typed it, `qr` from a QR code, else `link`. */
+export function joinVia(typed = false): JoinVia {
+  if (typed) return 'code'
+  try {
+    const remembered = window.sessionStorage.getItem(VIA_KEY)
+    return viaParam() ?? (remembered === 'qr' || remembered === 'code' ? remembered : 'link')
+  } catch {
+    return 'link'
+  }
+}
+
 if (typeof window !== 'undefined') {
   applyOptOutParam()
+  rememberVia()
   window.playamUmamiBeforeSend = beforeSend
 }
 
@@ -189,8 +275,11 @@ export function trackGame(event: GameEvent, data: GameEventData = {}, once?: str
       } catch {}
     }
     const payload: Record<string, string | number> = { surface: surface() }
-    if (data.mode) payload.mode = String(data.mode).slice(0, 40)
-    if (typeof data.players === 'number' && Number.isFinite(data.players)) payload.players = data.players
+    for (const field of TEXT_FIELDS) if (data[field]) payload[field] = String(data[field]).slice(0, 40)
+    for (const field of COUNT_FIELDS) {
+      const value = data[field]
+      if (typeof value === 'number' && Number.isFinite(value)) payload[field] = Math.round(value)
+    }
     pending.push([event, payload])
     flush()
   } catch {}
@@ -201,6 +290,11 @@ export function reportScreen(state: DisplayStatus | null | undefined): void {
   if (!state?.connected || !(state.ready || state.active)) return
   const screen = state.remote ? 'computer' : 'tv'
   trackGame(`${screen}_connected`, {}, `screen:${screen}`)
+}
+
+/** The web hosting gate turned this visitor away from hosting (playam-web-gate.ts): once per tab. */
+export function reportHostGated(platform: string): void {
+  trackGame('host_gated', { platform }, 'host-gated')
 }
 
 /** Mount once in the root layout's <body>. Renders nothing outside production builds. */

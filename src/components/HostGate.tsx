@@ -1,15 +1,20 @@
 'use client'
 // Web hosting gate (lib/playam-web-gate.ts): where hosting is app-only (iPhone/iPad by default),
 // host routes show "Host in the Playam app" instead. Guests always join in the browser.
-import { useSyncExternalStore, type ReactNode } from 'react'
+import { useSyncExternalStore, type ReactNode, useEffect } from 'react'
 import { ArrowRight, Wordmark } from '@/components/Brand'
-import { PLAYAM_APP_STORE_URL, webHostGate, type WebHostGate } from '@/lib/playam-web-gate'
+import { PLAYAM_APP_STORE_URL, webHostGate, type WebHostGate, webPlatform } from '@/lib/playam-web-gate'
+import { reportHostGated } from '@/lib/playam-analytics'
 
 const noSubscribe = () => () => {}
 
 /** `pending` on the server and during hydration: show nothing gate-specific yet. */
 export function useWebHostGate(): WebHostGate {
-  return useSyncExternalStore<WebHostGate>(noSubscribe, webHostGate, () => 'pending')
+  const gate = useSyncExternalStore<WebHostGate>(noSubscribe, webHostGate, () => 'pending')
+  useEffect(() => {
+    if (gate === 'gated') reportHostGated(webPlatform())
+  }, [gate])
+  return gate
 }
 
 export function HostInApp() {
