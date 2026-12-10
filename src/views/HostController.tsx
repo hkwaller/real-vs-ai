@@ -18,7 +18,8 @@ import { usePlayamAccount } from '@/hooks/usePlayamAccount'
 import { DEFAULT_SETTINGS, type Settings, type Side } from '@/lib/partyRoom'
 import { playamHost, presentAudience, reportGameSession } from '@/lib/playam-host'
 import { trackGame } from '@/lib/playam-analytics'
-import { Stepper } from '@/views/CreateGame'
+import { CategoryPicker, Stepper } from '@/views/CreateGame'
+import { cleanCategory } from '@/lib/pairCategory'
 
 const SETTINGS_KEY = 'rvai_playam_settings'
 const NAME_KEY = 'rvai_playam_name'
@@ -31,6 +32,7 @@ function savedSettings(): Settings {
       rounds: typeof s.rounds === 'number' ? s.rounds : DEFAULT_SETTINGS.rounds,
       timeLimit: typeof s.timeLimit === 'number' ? s.timeLimit : DEFAULT_SETTINGS.timeLimit,
       revealMode: s.revealMode === 'after_round' ? 'after_round' : 'instant',
+      category: cleanCategory(s.category),
     }
   } catch {
     return DEFAULT_SETTINGS
@@ -153,6 +155,10 @@ function Lobby({ code, name, setName, settings, setSettings }: {
             className="h-[64px] w-full border-4 border-ink bg-paper text-ink px-4 type-name text-[26px] placeholder:text-text-placeholder"
           />
         </label>
+        <div className="flex flex-col gap-2">
+          <span id="host-pictures" className="type-name text-[22px]">Pictures</span>
+          <CategoryPicker value={settings.category} onChange={(category) => setSettings({ ...settings, category })} labelId="host-pictures" className="min-h-12 px-3 text-base" />
+        </div>
         <div className="flex flex-col gap-2">
           <span id="host-rounds" className="type-name text-[22px]">Rounds</span>
           <Stepper value={settings.rounds} onChange={(rounds) => setSettings({ ...settings, rounds })} min={3} max={30} labelId="host-rounds" less="Fewer rounds" more="More rounds" />
@@ -352,7 +358,7 @@ function Controller({ code, accountName }: { code: string; accountName: string }
     if (status !== 'connected' || !state || hostedElsewhere || !waiting) return
     send({ type: 'open', settings, playam: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [status, !!state, hostedElsewhere, waiting, settings.rounds, settings.timeLimit, settings.revealMode])
+  }, [status, !!state, hostedElsewhere, waiting, settings.rounds, settings.timeLimit, settings.revealMode, settings.category])
 
   // Take the host's own seat, under the name in the field (sent again when it changes).
   const seatName = (name.trim() || 'Host').slice(0, 24)

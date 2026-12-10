@@ -8,6 +8,7 @@ import { ArrowRight, Wordmark } from '@/components/Brand';
 import { Check, Copy, Link2 } from 'lucide-react';
 import { PartyRoomProvider, hostGuestKey, usePartyRoom } from '@/hooks/usePartyRoom';
 import type { Settings as GameSettings } from '@/lib/partyRoom';
+import { categoryLabel, cleanCategory } from '@/lib/pairCategory';
 
 /**
  * The lobby on the big screen. `readOnly` is the Playam TV during setup: it follows the
@@ -71,7 +72,7 @@ export const LobbyContent: React.FC<{ code: string; settings: GameSettings; read
     );
   }
 
-  const settingsSummary = `${settings.rounds} rounds · ${settings.timeLimit} sec each · ${
+  const settingsSummary = `${cleanCategory(settings.category) === 'all' ? '' : `${categoryLabel(settings.category)} · `}${settings.rounds} rounds · ${settings.timeLimit} sec each · ${
     settings.revealMode === 'instant' ? 'live votes' : 'votes after the round'
   }`;
 
@@ -200,6 +201,7 @@ const Lobby: React.FC = () => {
     rounds: 10,
     timeLimit: 15,
     revealMode: 'instant' as const,
+    category: 'all' as const,
   };
 
   if (!code) return null;
