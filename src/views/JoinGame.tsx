@@ -7,6 +7,7 @@ import { ArrowRight, NameBlock, NO_EMOJI, Wordmark } from '@/components/Brand'
 import Seo from '@/components/Seo'
 import { Loader2 } from 'lucide-react'
 import { newGuestKey } from '@/hooks/usePartyRoom'
+import { withVia } from '@/lib/playam-analytics'
 
 const CODE_LEN = ROOM_CODE_LENGTH
 // Only the shared room-code consonants (playam docs/ROOM_CODES.md).
@@ -90,7 +91,7 @@ const JoinGame: React.FC = () => {
     }
     const playerId = crypto.randomUUID()
     localStorage.setItem(`rvai_player_${playerId}`, JSON.stringify({ name: name.trim(), emoji: NO_EMOJI, key }))
-    navigate(`/play/${room}?pid=${playerId}`)
+    navigate(initialCode ? `/play/${room}?pid=${playerId}` : withVia(`/play/${room}?pid=${playerId}`, 'code'))
   }
 
   return (

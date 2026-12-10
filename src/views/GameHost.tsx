@@ -72,7 +72,8 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
   // Analytics: play began (created → started is the lobby drop-off). Once per game generation.
   useEffect(() => {
     if (readOnly || !isHost || gameStatus !== 'playing' || !state?.gameSession) return
-    trackGame('game_started', { mode: 'multiplayer', players: players.length }, `${code}:${state.gameSession}`)
+    trackGame('game_started', { mode: 'multiplayer', players: players.length, length: settings?.rounds }, `${code}:${state.gameSession}`)
+    if (settings?.revealMode) trackGame('feature_used', { feature: `reveal-${settings.revealMode}` }, `${code}:${state.gameSession}:reveal`)
     // Count the players once, when the game starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [readOnly, isHost, gameStatus, state?.gameSession, code])
@@ -212,6 +213,7 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
             className="h-[112px] px-11 text-[28px]"
             onClick={() => {
               send({ type: 'rematch' })
+              trackGame('game_rematched', { mode: 'multiplayer', players: players.length })
               navigate(`/lobby/${code}`, {
                 state: {
                   rounds: settings?.rounds ?? 10,

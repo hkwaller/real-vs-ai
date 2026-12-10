@@ -3,7 +3,7 @@
 // Consult playam-monetization.monetizationBreakReached; no ad SDK or event is invoked here.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useNavigate, useSearchParams } from '@/lib/router'
-import { trackGame } from '@/lib/playam-analytics'
+import { trackGame, joinVia } from '@/lib/playam-analytics'
 import { Button } from '@/components/ui/button'
 import { ArrowRight } from '@/components/Brand'
 import CountdownRing from '@/components/CountdownRing'
@@ -73,7 +73,7 @@ const PlayerGameContent: React.FC<{
 
   // Counted once per seat and game, when the room has accepted the join.
   useEffect(() => {
-    if (inRoom && code) trackGame('player_joined', { mode: 'multiplayer' }, `${code}:${state?.gameSession ?? ''}`)
+    if (inRoom && code) trackGame('player_joined', { mode: 'multiplayer', via: joinVia() }, `${code}:${state?.gameSession ?? ''}`)
   }, [inRoom, code, state?.gameSession])
 
   // Removed by the host: forget this seat and go back to the join screen.
