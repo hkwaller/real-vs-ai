@@ -1,5 +1,6 @@
 import { supabase } from './supabase'
 import { cleanCredit, type PhotoCredit } from './photoCredit'
+import { cleanCategory, type PairCategory } from './pairCategory'
 import type { GetToken } from './adminStorage'
 
 export type DailyScheduleEntry = {
@@ -176,25 +177,38 @@ export function formatCountdown(ms: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-let creditsPromise: Promise<Record<string, PhotoCredit>> | null = null
+type PairInfo = { credits: Record<string, PhotoCredit>; categories: Record<string, PairCategory> }
+let pairInfoPromise: Promise<PairInfo> | null = null
+
+/** What the server knows about published pairs, by filename. Empty when it can't be loaded. */
+export function loadPairInfo(): Promise<PairInfo> {
+  if (!pairInfoPromise) {
+    pairInfoPromise = fetch('/api/photo-credits')
+      .then((res) => {
+        if (!res.ok) throw new Error(`photo-credits ${res.status}`)
+        return res.json()
+      })
+      .then((body) => {
+        const info: PairInfo = { credits: {}, categories: {} }
+        for (const [name, value] of Object.entries(body?.credits ?? {})) {
+          const credit = cleanCredit(value)
+          if (credit) info.credits[name] = credit
+        }
+        for (const [name, value] of Object.entries(body?.categories ?? {})) {
+          const category = cleanCategory(value)
+          if (category !== 'all') info.categories[name] = category
+        }
+        return info
+      })
+      .catch(() => {
+        pairInfoPromise = null
+        return { credits: {}, categories: {} }
+      })
+  }
+  return pairInfoPromise
+}
 
 /** Photographer credits for Unsplash pairs, by filename. Empty when they can't be loaded. */
 export function loadPhotoCredits(): Promise<Record<string, PhotoCredit>> {
-  if (!creditsPromise) {
-    creditsPromise = fetch('/api/photo-credits')
-      .then((res) => (res.ok ? res.json() : { credits: {} }))
-      .then((body) => {
-        const credits: Record<string, PhotoCredit> = {}
-        for (const [name, value] of Object.entries(body?.credits ?? {})) {
-          const credit = cleanCredit(value)
-          if (credit) credits[name] = credit
-        }
-        return credits
-      })
-      .catch(() => {
-        creditsPromise = null
-        return {}
-      })
-  }
-  return creditsPromise
+  return loadPairInfo().then((info) => info.credits)
 }

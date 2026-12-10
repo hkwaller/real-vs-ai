@@ -10,7 +10,7 @@ function playing(revealMode: 'instant' | 'after_round' = 'instant'): GameState {
     ...initialRoom(),
     hostId: 'g_host',
     status: 'playing',
-    settings: { rounds: 3, timeLimit: 15, revealMode },
+    settings: { rounds: 3, timeLimit: 15, revealMode, category: 'all' },
     players: [{ id: 'g_a', name: 'A' }, { id: 'g_b', name: 'B' }],
     rounds: [round('a1'), round('b2'), round('c3')],
     votes: { g_a: { choice: 'A', remaining: 10 } },

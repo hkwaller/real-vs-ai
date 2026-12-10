@@ -21,7 +21,7 @@ const everyone = new Set([HOST, ADA, BO, CY])
 
 function lobby(online = everyone): GameState {
   return play(initialRoom(), online, [
-    [HOST, { type: 'open', settings: { rounds: 2, timeLimit: 15, revealMode: 'instant' } }, 0],
+    [HOST, { type: 'open', settings: { rounds: 2, timeLimit: 15, revealMode: 'instant', category: 'all' } }, 0],
     [ADA, { type: 'join', name: 'Ada' }, 0],
     [BO, { type: 'join', name: 'Bo' }, 0],
     [CY, { type: 'join', name: 'Cy' }, 0],
@@ -127,8 +127,8 @@ describe('who may do what', () => {
   })
 
   it('a second screen cannot take over a room whose host is still connected', () => {
-    refused(lobby(), 'g_other', { type: 'open', settings: { rounds: 5, timeLimit: 15, revealMode: 'instant' } })
-    const taken = applyAction(lobby(), 'g_other', new Set(['g_other']), { type: 'open', settings: { rounds: 5, timeLimit: 15, revealMode: 'instant' } }, 0)
+    refused(lobby(), 'g_other', { type: 'open', settings: { rounds: 5, timeLimit: 15, revealMode: 'instant', category: 'all' } })
+    const taken = applyAction(lobby(), 'g_other', new Set(['g_other']), { type: 'open', settings: { rounds: 5, timeLimit: 15, revealMode: 'instant', category: 'all' } }, 0)
     expect(taken.hostId).toBe('g_other')
     expect(taken.players).toEqual([])
   })
@@ -142,7 +142,7 @@ describe('parseAction cleans socket input', () => {
     expect(parseAction({ type: 'setRounds', rounds: [{ id: 'x', realImageUrl: 'javascript:alert(1)', aiImageUrl: 'https://x.test/a.jpg' }] })).toBeNull()
     expect(parseAction({ type: 'open', settings: { rounds: 999, timeLimit: 1 } })).toEqual({
       type: 'open',
-      settings: { rounds: 50, timeLimit: 5, revealMode: 'instant' },
+      settings: { rounds: 50, timeLimit: 5, revealMode: 'instant', category: 'all' },
       playam: false,
     })
   })

@@ -6,7 +6,8 @@
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { usePartyRoom } from '@/hooks/usePartyRoom'
-import { getImageUrls, loadPhotoCredits } from '@/lib/dailyChallenge'
+import { getImageUrls, loadPairInfo } from '@/lib/dailyChallenge'
+import { pickPairs } from '@/lib/pairCategory'
 import { supabase } from '@/lib/supabase'
 import type { RoundData } from '@/lib/partyRoom'
 import type { PhotoCredit } from '@/lib/photoCredit'
@@ -68,14 +69,14 @@ export function useHostDriver(isHost: boolean) {
   const currentRound = roundsStorage?.[currentRoundIndex] ?? null
 
   const fetchReplacementImage = async (): Promise<RoundData | null> => {
-    const [validFiles, credits] = await Promise.all([listPairedFilenames(), loadPhotoCredits()])
+    const [validFiles, { credits, categories }] = await Promise.all([listPairedFilenames(), loadPairInfo()])
     if (validFiles.length === 0) return null
 
-    const available = validFiles.filter((name) => !usedNamesRef.current.has(name))
-    const pool = available.length > 0 ? available : validFiles
-
-    const name = pool[Math.floor(Math.random() * pool.length)]
-    usedNamesRef.current.add(name)
+    // Stays in the game's category while it has a picture this game hasn't shown.
+    const used = usedNamesRef.current
+    const unused = validFiles.filter((name) => !used.has(name))
+    const [name] = pickPairs(unused.length > 0 ? unused : validFiles, 1, { category: settings?.category, categories })
+    used.add(name)
     return roundFor(name, credits)
   }
 
@@ -88,7 +89,7 @@ export function useHostDriver(isHost: boolean) {
   }
 
   const generateRoundsAsync = async (count: number): Promise<RoundData[]> => {
-    const [validFiles, credits] = await Promise.all([listPairedFilenames(), loadPhotoCredits()])
+    const [validFiles, { credits, categories }] = await Promise.all([listPairedFilenames(), loadPairInfo()])
 
     if (validFiles.length > 0) {
       const today = new Date().toISOString().split('T')[0]
@@ -96,20 +97,12 @@ export function useHostDriver(isHost: boolean) {
         localStorage.getItem('real_vs_ai_shown_images') || '{"date": "", "images": []}',
       )
 
-      let availableFiles = validFiles
-      if (history.date === today) {
-        availableFiles = validFiles.filter((name) => !history.images.includes(name))
-      }
-
-      if (availableFiles.length < count) {
-        availableFiles = validFiles
-      }
-
-      const shuffled = availableFiles.sort(() => 0.5 - Math.random())
-      const selected = []
-      for (let i = 0; i < count; i++) {
-        selected.push(shuffled[i % shuffled.length])
-      }
+      // From the game's category, pictures this device hasn't shown today first.
+      const selected = pickPairs(validFiles, count, {
+        category: settings?.category,
+        categories,
+        seen: history.date === today ? history.images : [],
+      })
 
       let hist = history
       if (hist.date !== today) hist = { date: today, images: [] }

@@ -8,11 +8,13 @@
 
 import { cleanCredit, type PhotoCredit } from './photoCredit'
 import { pairDraftId } from './pairPrompt'
+import { cleanCategory, type PairCategory } from './pairCategory'
 
 export type Side = 'A' | 'B'
 export type RevealMode = 'instant' | 'after_round'
 export type GameStatus = 'waiting' | 'playing' | 'finished'
-export type Settings = { rounds: number; timeLimit: number; revealMode: RevealMode }
+/** `category`: which pictures the host picks from. Rooms saved before it existed have none. */
+export type Settings = { rounds: number; timeLimit: number; revealMode: RevealMode; category: PairCategory }
 /** `credit`: the real photo's photographer, for Unsplash pairs. Public only after the reveal. */
 export type RoundData = { id: string; realImageUrl: string; aiImageUrl: string; credit?: PhotoCredit }
 export type Player = { id: string; name: string }
@@ -67,7 +69,7 @@ export type Action =
   | { type: 'rematch' }
 
 
-export const DEFAULT_SETTINGS: Settings = { rounds: 10, timeLimit: 15, revealMode: 'instant' }
+export const DEFAULT_SETTINGS: Settings = { rounds: 10, timeLimit: 15, revealMode: 'instant', category: 'all' }
 export const GRACE_PERIOD = 3
 const MAX_PLAYERS = 100
 const MAX_ROUNDS = 50
@@ -116,6 +118,7 @@ function cleanSettings(s: unknown): Settings {
     rounds: int(o.rounds, 1, MAX_ROUNDS, DEFAULT_SETTINGS.rounds),
     timeLimit: int(o.timeLimit, 5, 120, DEFAULT_SETTINGS.timeLimit),
     revealMode: o.revealMode === 'after_round' ? 'after_round' : 'instant',
+    category: cleanCategory(o.category),
   }
 }
 
