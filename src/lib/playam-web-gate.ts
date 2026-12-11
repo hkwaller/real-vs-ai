@@ -7,8 +7,41 @@
 import { isPlayam } from './playam-host'
 
 export const PLAYAM_APP_STORE_ID = '6837286586'
-/** No storefront in the path: Apple sends each visitor to their own country's store. */
-export const PLAYAM_APP_STORE_URL = `https://apps.apple.com/app/playam-party-games/id${PLAYAM_APP_STORE_ID}`
+/** The bare App Store page. No storefront in the path: Apple sends each visitor to their own country's store. Link
+ *  to `PLAYAM_APP_STORE_URL` instead, so App Store Connect can tell which game and spot an install came from. */
+export const PLAYAM_APP_STORE_PAGE = `https://apps.apple.com/app/playam-party-games/id${PLAYAM_APP_STORE_ID}`
+
+/**
+ * App Store campaign links (docs/APP_LINKS.md). Every link goes through the platform's `/app` redirect, which adds the
+ * provider token and the campaign token `<surface>-<game>` (`strip-niche`, `qr-anno`), so the token scheme and the
+ * provider token live in one place and change without a game deploy.
+ * - A link on a game's own page passes only the surface: the platform reads the game from the Referer.
+ * - A QR code has no Referer, so it carries the game: `playamAppLink('qr', 'anno')`.
+ * Surfaces: `web` (a game's own App Store buttons and links), `strip`, `banner`, `qr` (the promo cards), `recap` (TV
+ * recap QR), `press` and `site` (playam.app). Lowercase letters, digits and dashes; Apple allows 30 characters in all.
+ */
+export const PLAYAM_APP_LINK = 'https://tv.playam.app/app'
+export const playamAppLink = (surface: string, game?: string | null) => `${PLAYAM_APP_LINK}?c=${game ? `${surface}-${game}` : surface}`
+/** What every game's own "Get Playam" buttons link to. */
+export const PLAYAM_APP_STORE_URL = playamAppLink('web')
+
+/** Playam catalogue ids by production hostname (as in playam-analytics.tsx), for the per-game promo QR codes. */
+export const PLAYAM_GAME_HOSTS: Record<string, string> = {
+  'anno.playam.app': 'anno',
+  'wildguess.playam.app': 'animal-game',
+  '90s.playam.app': 'daves-90s-quiz',
+  'bingo.playam.app': 'football-bingo',
+  'hitparade.playam.app': 'hitparade',
+  'ish.playam.app': 'ish',
+  'museumofnonsense.playam.app': 'museum-of-nonsense',
+  'niche.playam.app': 'niche',
+  'nvwls.playam.app': 'nvwls',
+  'population.playam.app': 'population',
+  'realvsai.playam.app': 'real-vs-ai',
+  '00s.playam.app': 'toms-00s-quiz',
+}
+/** This page's catalogue id, or null off the production hostnames (local dev, previews). Client only. */
+export const playamGameId = (): string | null => PLAYAM_GAME_HOSTS[window.location.hostname] ?? null
 
 /**
  * `NEXT_PUBLIC_PLAYAM_WEB_GATE`, per game:

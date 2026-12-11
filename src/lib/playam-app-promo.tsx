@@ -9,10 +9,12 @@
 // - <PlayamAppBanner>: computers where web hosting is still open. A horizontal card; put it as its own block under
 //   the hero's buttons, never inside a button row.
 // Both render nothing inside Playam, in a native shell, on Android (there is no Android app) and before hydration.
+// Each card is one link. Links and the QR code are App Store campaign links (playamAppLink in playam-web-gate.ts,
+// docs/APP_LINKS.md): strip-<game>, banner-<game> and qr-<game>, so App Store Connect shows which game and card sent an install.
 // Design: the "Get Playam box" canvas (https://claude.ai/artifact/7iQLRkL14VW7baQY17RP5Q).
 import { Archivo_Black, IBM_Plex_Mono, Space_Grotesk } from 'next/font/google'
 import { useEffect, useSyncExternalStore } from 'react'
-import { PLAYAM_APP_STORE_URL, webHostGate, webPlatform, type WebHostGate, type WebPlatform } from './playam-web-gate'
+import { playamAppLink, playamGameId, webHostGate, webPlatform, type WebHostGate, type WebPlatform } from './playam-web-gate'
 
 const display = Archivo_Black({ subsets: ['latin', 'latin-ext'], weight: '400', display: 'swap' })
 const body = Space_Grotesk({ subsets: ['latin', 'latin-ext'], weight: ['500', '700'], display: 'swap' })
@@ -86,19 +88,21 @@ const CSS = `
 .pa-strip{display:flex;align-items:center;gap:14px;box-sizing:border-box;width:100%;max-width:400px;padding:18px;background:#faf6ec;border:3px solid #141311;border-radius:16px;box-shadow:4px 4px 0 #141311;color:#141311;text-decoration:none;text-align:left;transition:transform 140ms cubic-bezier(.16,1,.3,1),box-shadow 140ms cubic-bezier(.16,1,.3,1)}
 .pa-strip:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #141311}
 .pa-strip:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #141311}
-.pa-strip:focus-visible,.pa-banner a:focus-visible{outline:3px solid #141311;outline-offset:5px;box-shadow:0 0 0 5px #faf6ec}
+.pa-strip:focus-visible,.pa-banner:focus-visible{outline:3px solid #141311;outline-offset:5px;box-shadow:0 0 0 5px #faf6ec}
 .pa-icon{flex:none;display:block;box-sizing:border-box;border:2px solid #141311}
 .pa-strip .pa-icon{width:54px;height:54px;border-radius:13px}
 .pa-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .pa-title{font-size:15px;line-height:1.15;text-transform:uppercase;color:#141311}
 .pa-sub{font-size:13.5px;line-height:1.38;font-weight:500;color:#57524a}
 .pa-get{flex:none;display:flex;align-items:center;height:44px;box-sizing:border-box;padding:0 16px;background:#ff4fa0;border:3px solid #141311;border-radius:12px;box-shadow:3px 3px 0 #141311;font-weight:700;font-size:15px;letter-spacing:.04em;color:#141311}
-.pa-banner{position:relative;overflow:hidden;box-sizing:border-box;width:100%;max-width:1044px;container-type:inline-size;border:3px solid #141311;border-radius:18px;box-shadow:6px 6px 0 #141311;background:repeating-linear-gradient(-45deg,#faf6ec 0 26px,#f4eddc 26px 52px);color:#141311;text-align:left}
+.pa-banner{position:relative;display:block;overflow:hidden;box-sizing:border-box;width:100%;max-width:1044px;container-type:inline-size;border:3px solid #141311;border-radius:18px;box-shadow:6px 6px 0 #141311;background:repeating-linear-gradient(-45deg,#faf6ec 0 26px,#f4eddc 26px 52px);color:#141311;text-decoration:none;text-align:left;cursor:pointer;transition:transform 140ms cubic-bezier(.16,1,.3,1),box-shadow 140ms cubic-bezier(.16,1,.3,1)}
+.pa-banner:hover{transform:translate(-2px,-2px);box-shadow:8px 8px 0 #141311}
+.pa-banner:active{transform:translate(2px,2px);box-shadow:3px 3px 0 #141311}
 .pa-row{box-sizing:border-box;min-height:170px;display:flex;align-items:center;gap:22px;padding:0 26px}
 .pa-banner .pa-icon{width:76px;height:76px;border-radius:18px;border-width:3px}
 .pa-copy{flex:1;min-width:220px;display:flex;flex-direction:column;gap:8px;padding:20px 0}
 .pa-kicker{font-size:12px;letter-spacing:.08em;color:#57524a}
-.pa-head{margin:0;font-size:26px;line-height:1.05;text-transform:uppercase;font-weight:400;color:#141311}
+.pa-head{display:block;margin:0;font-size:26px;line-height:1.05;text-transform:uppercase;font-weight:400;color:#141311}
 .pa-swipe{background:#ff4fa0;padding:0 5px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .pa-reasons{font-size:15px;font-weight:500;color:#57524a}
 .pa-peek{flex:none;width:132px;align-self:stretch;position:relative}
@@ -113,7 +117,7 @@ const CSS = `
 /* Sized by the card's own width, not the window's: games place it in columns of every width. */
 @container (max-width:880px){.pa-peek{display:none}}
 @container (max-width:680px){.pa-row{flex-wrap:wrap;gap:16px;padding:22px}.pa-copy{flex:1 1 220px;padding:0}.pa-scan{flex-basis:100%}}
-@media (prefers-reduced-motion:reduce){.pa-strip{transition:none}.pa-strip:hover,.pa-strip:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.pa-strip,.pa-banner{transition:none}.pa-strip:hover,.pa-strip:active,.pa-banner:hover,.pa-banner:active{transform:none}}
 `
 const Style = () => <style>{CSS}</style>
 
@@ -127,7 +131,7 @@ export function PlayamAppStrip({ lang, className = '' }: { lang?: string; classN
   return (
     <>
       <Style />
-      <a href={PLAYAM_APP_STORE_URL} aria-label={c.stripLabel} onClick={() => track('app_promo_clicked', 'strip')} className={`pa-strip ${body.className} ${className}`}>
+      <a href={playamAppLink('strip')} aria-label={c.stripLabel} onClick={() => track('app_promo_clicked', 'strip')} className={`pa-strip ${body.className} ${className}`}>
         {/* eslint-disable-next-line @next/next/no-img-element -- small static asset, no optimisation needed */}
         <img src={`${ASSETS}/playam-app-icon.png`} alt="" width={54} height={54} className="pa-icon" />
         <span className="pa-text">
@@ -140,26 +144,27 @@ export function PlayamAppStrip({ lang, className = '' }: { lang?: string; classN
   )
 }
 
-/** Computer card for where web hosting is still open. Renders only when hosting is open and the visitor is on a computer. */
+/** Computer card for where web hosting is still open. Renders only when hosting is open and the visitor is on a computer.
+ *  The whole card is one link; its QR code (per game, scripts/app-store-qr.mjs) is for the visitor's phone. */
 export function PlayamAppBanner({ lang, className = '' }: { lang?: string; className?: string }) {
   const { gate, platform } = useGate()
   const show = gate === 'open' && platform === 'desktop'
   useShown(show, 'banner')
   if (!show) return null
   const c = pickCopy(lang)
-  const click = () => track('app_promo_clicked', 'banner')
+  const game = playamGameId()
   return (
     <>
       <Style />
-      <section aria-label="Playam" className={`pa-banner ${body.className} ${className}`}>
+      <a href={playamAppLink('banner')} aria-label={`Playam. ${c.head.join(' ')} ${c.badgeAlt}`} onClick={() => track('app_promo_clicked', 'banner')} className={`pa-banner ${body.className} ${className}`}>
         <div className="pa-row">
           {/* eslint-disable-next-line @next/next/no-img-element -- small static asset */}
           <img src={`${ASSETS}/playam-app-icon.png`} alt="" width={76} height={76} className="pa-icon" />
           <div className="pa-copy">
             <span className={`pa-kicker ${mono.className}`}>{c.kicker}</span>
-            <h2 className={`pa-head ${display.className}`}>
+            <span className={`pa-head ${display.className}`}>
               {c.head[0]} <span className="pa-swipe">{c.head[1]}</span>
-            </h2>
+            </span>
             <span className="pa-reasons">{c.reasons}</span>
           </div>
           <div className="pa-peek" aria-hidden="true">
@@ -170,21 +175,21 @@ export function PlayamAppBanner({ lang, className = '' }: { lang?: string; class
           </div>
           <div className="pa-scan">
             {/* eslint-disable-next-line @next/next/no-img-element -- static QR code */}
-            <img src={`${ASSETS}/app-store-qr.svg`} alt={c.qrAlt} width={92} height={92} className="pa-qr" />
+            <img src={`${ASSETS}/app-store-qr${game ? `-${game}` : ''}.svg`} alt={c.qrAlt} width={92} height={92} className="pa-qr" />
             <div className="pa-scan-side">
               <span className={`pa-scan-label ${mono.className}`}>
                 {c.scan[0]}
                 <br />
                 {c.scan[1]}
               </span>
-              <a href={PLAYAM_APP_STORE_URL} onClick={click} className="pa-badge">
+              <span className="pa-badge">
                 {/* eslint-disable-next-line @next/next/no-img-element -- Apple's badge, used unmodified */}
-                <img src={`${ASSETS}/app-store-badge.svg`} alt={c.badgeAlt} width={120} height={40} />
-              </a>
+                <img src={`${ASSETS}/app-store-badge.svg`} alt="" width={120} height={40} />
+              </span>
             </div>
           </div>
         </div>
-      </section>
+      </a>
     </>
   )
 }
