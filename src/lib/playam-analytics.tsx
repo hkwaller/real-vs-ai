@@ -70,6 +70,13 @@ export type AnalyticsGame = keyof typeof UMAMI_SITES
  * - `language_changed`: the player picked another language. `to`: the language code.
  * - `host_gated`: the web hosting gate sent this visitor to the app (playam-web-gate.ts). `platform`. Once per tab.
  *
+ * Sent by <PlayamAnalytics> itself (2026-12-11, backlog P1), never by games:
+ * - `page_loaded`: how fast the first page of a visit loaded, on the web only (the Playam app times its own game
+ *   opens as `game_loaded`). Once per tab, only when the page was in view from the start. `seconds`: the Largest
+ *   Contentful Paint (`metric: lcp`), or the First Contentful Paint where the browser has no LCP (`metric: fcp`),
+ *   as a bucket (`0-1`, `1-2`, `2-4`, `4-8`, `8-15`, `15+`); `ttfb`: time to the first byte of the page, as a bucket
+ *   (`0-0.2`, `0.2-0.5`, `0.5-1`, `1-2`, `2+`). Never the exact times.
+ *
  * Daily puzzles report only these (never game_created / game_started / game_completed):
  * - `daily_started`: the day's puzzle began (first question shown or first input). `once` = `daily:<YYYY-MM-DD>`.
  * - `daily_completed`: the day's puzzle finished, results shown. `once` = `daily:<YYYY-MM-DD>`. `rounds`: its questions.
@@ -93,6 +100,7 @@ export type GameEvent =
   | 'daily_started'
   | 'daily_completed'
   | 'daily_shared'
+  | 'page_loaded'
 /** Only ids and counts. `mode` is the game's mode id (for example `multiplayer`, `local`, `classic`). */
 export type GameEventData = {
   mode?: string
@@ -288,6 +296,82 @@ export function trackGame(event: GameEvent, data: GameEventData = {}, once?: str
   } catch {}
 }
 
+/** A load time as a coarse bucket, never the exact value: the same buckets as the app's `game_loaded`. */
+export function loadBucket(ms: number): string {
+  const s = ms / 1000
+  return s < 1 ? '0-1' : s < 2 ? '1-2' : s < 4 ? '2-4' : s < 8 ? '4-8' : s < 15 ? '8-15' : '15+'
+}
+
+/** Time to first byte as a coarse bucket. */
+export function ttfbBucket(ms: number): string {
+  const s = ms / 1000
+  return s < 0.2 ? '0-0.2' : s < 0.5 ? '0.2-0.5' : s < 1 ? '0.5-1' : s < 2 ? '1-2' : '2+'
+}
+
+const PAGE_LOADED_KEY = 'playam.analytics.page_loaded'
+/** After the page's load event, wait this long for the last LCP candidate unless the player taps or leaves first. */
+const PAGE_LOADED_SETTLE_MS = 5000
+
+/**
+ * `page_loaded`, once per tab, on the web only. The LCP is final at the first tap or key press, when the tab is
+ * hidden, or a few seconds after the load event, whichever comes first. A page opened in a background tab is not
+ * measured (its paint times say nothing about speed). Returns a cleanup for the effect.
+ */
+export function watchPageLoad(): () => void {
+  const none = () => {}
+  try {
+    if (silent() || isPlayam() || document.visibilityState !== 'visible') return none
+    if (typeof PerformanceObserver === 'undefined' || typeof performance === 'undefined') return none
+    try { if (window.sessionStorage.getItem(PAGE_LOADED_KEY)) return none } catch {}
+    let lcp = 0, fcp = 0, done = false, timer: ReturnType<typeof setTimeout> | undefined
+    const pick = (entry: PerformanceEntry) => {
+      if (entry.entryType === 'largest-contentful-paint') lcp = Math.max(lcp, entry.startTime)
+      else if (entry.name === 'first-contentful-paint') fcp = entry.startTime
+    }
+    const observers: PerformanceObserver[] = []
+    for (const type of ['largest-contentful-paint', 'paint']) {
+      try {
+        const observer = new PerformanceObserver(list => list.getEntries().forEach(pick))
+        observer.observe({ type, buffered: true })
+        observers.push(observer)
+      } catch {}
+    }
+    const stop = () => {
+      if (timer) clearTimeout(timer)
+      window.removeEventListener('load', settle)
+      for (const type of ['pointerdown', 'keydown']) window.removeEventListener(type, finish, true)
+      document.removeEventListener('visibilitychange', onVisibility)
+      for (const observer of observers) { try { observer.takeRecords().forEach(pick); observer.disconnect() } catch {} }
+    }
+    function finish() {
+      if (done) return
+      done = true
+      stop()
+      try {
+        const paint = lcp || fcp
+        if (!paint || silent()) return
+        try {
+          if (window.sessionStorage.getItem(PAGE_LOADED_KEY)) return
+          window.sessionStorage.setItem(PAGE_LOADED_KEY, '1')
+        } catch {}
+        const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined
+        const data: Record<string, string | number> = { surface: 'web', seconds: loadBucket(paint), metric: lcp ? 'lcp' : 'fcp' }
+        if (nav && nav.responseStart > 0) data.ttfb = ttfbBucket(nav.responseStart)
+        pending.push(['page_loaded', data])
+        flush()
+      } catch {}
+    }
+    function settle() { timer = setTimeout(finish, PAGE_LOADED_SETTLE_MS) }
+    function onVisibility() { if (document.visibilityState === 'hidden') finish() }
+    if (document.readyState === 'complete') settle(); else window.addEventListener('load', settle, { once: true })
+    for (const type of ['pointerdown', 'keydown']) window.addEventListener(type, finish, { capture: true, once: true })
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => { done = true; stop() }
+  } catch {
+    return none
+  }
+}
+
 /** The host phone saw a ready TV (AirPlay or cable) or computer screen: once per kind for this game (tab). */
 export function reportScreen(state: DisplayStatus | null | undefined): void {
   if (!state?.connected || !(state.ready || state.active)) return
@@ -309,6 +393,8 @@ export function PlayamAnalytics({ game }: { game: AnalyticsGame }) {
     displayState().then(reportScreen, () => {})
     return onDisplayChange(reportScreen)
   }, [])
+  // How fast the first page loaded (web only, once per tab).
+  useEffect(() => (process.env.NODE_ENV === 'production' ? watchPageLoad() : undefined), [])
   if (process.env.NODE_ENV !== 'production' || !site.websiteId) return null
   return (
     <Script
