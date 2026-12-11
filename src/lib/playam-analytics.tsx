@@ -51,7 +51,8 @@ export type AnalyticsGame = keyof typeof UMAMI_SITES
  * - `game_started`: play began (the room left its lobby, or a solo/local game dealt its first question or round).
  *   Once per game, from the host; a rematch counts again. Created → started is the lobby drop-off,
  *   started → completed the mid-game drop-off.
- * - `game_completed`: a whole game finished (not a round). Once per game, from the host.
+ * - `game_completed`: a whole game finished (not a round). Once per game, from the host. `rounds`: the rounds,
+ *   questions or turns played in it (the count summed as "Rounds played" on /admin/analytics).
  * - `player_joined`: a player (not the host) joined a room. Once per room, from that player.
  * - `tv_connected` / `computer_connected`: sent by <PlayamAnalytics>, not by games (see above).
  *
@@ -71,7 +72,7 @@ export type AnalyticsGame = keyof typeof UMAMI_SITES
  *
  * Daily puzzles report only these (never game_created / game_started / game_completed):
  * - `daily_started`: the day's puzzle began (first question shown or first input). `once` = `daily:<YYYY-MM-DD>`.
- * - `daily_completed`: the day's puzzle finished, results shown. `once` = `daily:<YYYY-MM-DD>`.
+ * - `daily_completed`: the day's puzzle finished, results shown. `once` = `daily:<YYYY-MM-DD>`. `rounds`: its questions.
  * - `daily_shared`: share or copy tapped on the results. `once` = `daily-share:<YYYY-MM-DD>`.
  *   The date is the game's UTC puzzle key and only builds the `once` key; it is never sent. `mode` is the daily
  *   variant id where a game has several, else `daily`; `players` is 1 or left out.
@@ -106,6 +107,8 @@ export type GameEventData = {
   difficulty?: string
   /** game_started: how many categories the host picked. */
   categories?: number
+  /** game_completed and daily_completed: rounds or questions actually played (skipped ones left out). */
+  rounds?: number
   /** feature_used: a fixed feature id. */
   feature?: string
   /** language_changed: the new language code. */
@@ -115,7 +118,7 @@ export type GameEventData = {
 }
 export type JoinVia = 'qr' | 'code' | 'link'
 const TEXT_FIELDS = ['mode', 'via', 'how', 'difficulty', 'feature', 'to', 'platform'] as const
-const COUNT_FIELDS = ['players', 'length', 'categories'] as const
+const COUNT_FIELDS = ['players', 'length', 'categories', 'rounds'] as const
 
 type UmamiPayload = Record<string, unknown>
 declare global {

@@ -71,7 +71,7 @@ function usePlayamRoom(code: string) {
     reported.add(key)
     // Play began (created → started is the lobby drop-off); gameSession is stamped by `start`.
     if (!finished && state?.status === 'playing') trackGame('game_started', { mode: 'multiplayer', players: state.players.length, length: state.settings?.rounds }, `${code}:${gameSession}`)
-    if (finished) trackGame('game_completed', { mode: 'multiplayer', players: state?.players.length ?? 0 }, `${code}:${gameSession}`)
+    if (finished) trackGame('game_completed', { mode: 'multiplayer', players: state?.players.length ?? 0, rounds: (state?.roundIndex ?? 0) + 1 }, `${code}:${gameSession}`)
     if (playamHost()) void reportGameSession(type, { room: code, gameSession }).catch(() => reported.delete(key))
   }, [code, gameSession, finished])
 }

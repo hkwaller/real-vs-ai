@@ -81,7 +81,7 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
   // History save when the game ends.
   useEffect(() => {
     if (readOnly || gameStatus !== 'finished') return
-    if (isHost && state?.gameSession) trackGame('game_completed', { mode: 'multiplayer', players: players.length }, `${code}:${state.gameSession}`)
+    if (isHost && state?.gameSession) trackGame('game_completed', { mode: 'multiplayer', players: players.length, rounds: state.roundIndex + 1 }, `${code}:${state.gameSession}`)
     if (players.length > 0) {
       const history = JSON.parse(localStorage.getItem('real_vs_ai_history') || '[]')
       if (!history.some((h: { gameId: string }) => h.gameId === code)) {
