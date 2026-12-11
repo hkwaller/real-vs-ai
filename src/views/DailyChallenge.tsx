@@ -171,7 +171,7 @@ const DailyChallenge: React.FC = () => {
         roundDetails,
       }
       saveDailyScore(date, result)
-      trackGame('daily_completed', { mode: dailyMode, players: 1 }, `daily:${date}`)
+      trackGame('daily_completed', { mode: dailyMode, players: 1, rounds: rounds.length }, `daily:${date}`)
       setExistingScore(result)
       setPhase('finished')
     } else {
