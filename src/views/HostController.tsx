@@ -17,7 +17,8 @@ import { useHostDriver } from '@/hooks/useHostDriver'
 import { usePlayamAccount } from '@/hooks/usePlayamAccount'
 import { DEFAULT_SETTINGS, type Settings, type Side } from '@/lib/partyRoom'
 import { playamHost, presentAudience, reportGameSession } from '@/lib/playam-host'
-import { trackGame, qrJoinUrl } from '@/lib/playam-analytics'
+import { excluded, trackGame, qrJoinUrl } from '@/lib/playam-analytics'
+import { reportQuestions } from '@/lib/playam-questions'
 import { CategoryPicker, Stepper } from '@/views/CreateGame'
 import { cleanCategory } from '@/lib/pairCategory'
 
@@ -71,7 +72,11 @@ function usePlayamRoom(code: string) {
     reported.add(key)
     // Play began (created → started is the lobby drop-off); gameSession is stamped by `start`.
     if (!finished && state?.status === 'playing') trackGame('game_started', { mode: 'multiplayer', players: state.players.length, length: state.settings?.rounds }, `${code}:${gameSession}`)
-    if (finished) trackGame('game_completed', { mode: 'multiplayer', players: state?.players.length ?? 0, rounds: (state?.roundIndex ?? 0) + 1 }, `${code}:${gameSession}`)
+    if (finished) {
+      trackGame('game_completed', { mode: 'multiplayer', players: state?.players.length ?? 0, rounds: (state?.roundIndex ?? 0) + 1 }, `${code}:${gameSession}`)
+      // Playam question quality: the room Worker counts each pair of this game; this only names the room.
+      reportQuestions(code, gameSession, excluded)
+    }
     if (playamHost()) void reportGameSession(type, { room: code, gameSession }).catch(() => reported.delete(key))
   }, [code, gameSession, finished])
 }

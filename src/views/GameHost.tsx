@@ -1,7 +1,8 @@
 'use client'
 import React, { useEffect, useLayoutEffect, useRef, useState, useMemo } from 'react'
 import { useParams, useNavigate } from '@/lib/router'
-import { trackGame } from '@/lib/playam-analytics'
+import { excluded, trackGame } from '@/lib/playam-analytics'
+import { reportQuestions } from '@/lib/playam-questions'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -81,7 +82,11 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
   // History save when the game ends.
   useEffect(() => {
     if (readOnly || gameStatus !== 'finished') return
-    if (isHost && state?.gameSession) trackGame('game_completed', { mode: 'multiplayer', players: players.length, rounds: state.roundIndex + 1 }, `${code}:${state.gameSession}`)
+    if (isHost && state?.gameSession) {
+      trackGame('game_completed', { mode: 'multiplayer', players: players.length, rounds: state.roundIndex + 1 }, `${code}:${state.gameSession}`)
+      // Playam question quality: the room Worker counts each pair of this game; this only names the room.
+      if (code) reportQuestions(code, state.gameSession, excluded)
+    }
     if (players.length > 0) {
       const history = JSON.parse(localStorage.getItem('real_vs_ai_history') || '[]')
       if (!history.some((h: { gameId: string }) => h.gameId === code)) {
