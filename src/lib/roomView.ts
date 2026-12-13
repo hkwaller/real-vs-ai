@@ -14,7 +14,7 @@ import { correctChoiceOf, type GameState, type Side, type Vote } from './partyRo
 
 export type PublicRound = { id: string; a: string; b: string }
 export type PublicVote = { choice: Side | null; remaining: number }
-export type RoomView = Omit<GameState, 'rounds' | 'votes'> & { rounds: PublicRound[]; votes: Record<string, PublicVote> }
+export type RoomView = Omit<GameState, 'rounds' | 'votes' | 'tally'> & { rounds: PublicRound[]; votes: Record<string, PublicVote> }
 
 /** Player/host sockets. `serverNow` lets a screen draw the countdown from the server clock. */
 export type RoomMessage = { type: 'state'; state: RoomView; online: string[]; me: string; serverNow: number }
@@ -112,7 +112,8 @@ export async function sharedView(g: GameState, secret: string): Promise<Omit<Roo
   const rounds = await Promise.all(
     g.rounds.map(async (r, i) => ({ id: await opaqueRoundId(secret, r.id), ...(i === g.roundIndex ? pair : { a: '', b: '' }) })),
   )
-  const { votes: _votes, rounds: _rounds, ...rest } = g
+  // `tally` holds raw pair ids and URLs, which give the answer away: server only.
+  const { votes: _votes, rounds: _rounds, tally: _tally, ...rest } = g
   return { ...rest, rounds }
 }
 

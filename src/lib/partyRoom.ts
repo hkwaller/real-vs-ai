@@ -21,6 +21,16 @@ export type Player = { id: string; name: string }
 /** `remaining` is seconds left on the server clock when the vote landed. */
 export type Vote = { choice: Side; remaining: number }
 export type RoundResult = { round: number; correctChoice: Side; points: Record<string, number>; credit?: PhotoCredit; promptDraftId?: string }
+/**
+ * Playam question quality: one entry per pair this game showed, written at its reveal (or when the host swapped
+ * it out). Server only: roomView.ts strips it from every socket's view, since the pair ids give the answer away.
+ */
+export type RoundTally = {
+  /** The pair's filename, the same in the real/ and ai/ folders: its stable id (round ids are new every game). */
+  file: string; players: number; answered: number; correct: number
+  /** Answerers' points as a share of the 100 on offer, summed. */
+  pointShare: number; skipped?: boolean
+}
 
 export type GameState = {
   /** Identity of the big-screen device that opened the room. */
@@ -44,6 +54,8 @@ export type GameState = {
   bossId: string | null
   /** Game-wide "fooled by the AI" tally. */
   stats: { totalVotes: number; wrongVotes: number }
+  /** Per-pair counts for Playam question quality (src/lib/questionStats.ts). Never broadcast. */
+  tally: RoundTally[]
   /**
    * The room generation Playam's ads and history key on. The Worker sets a new one on every
    * `start` (never per round), so a code reused later never matches an old generation.
@@ -91,6 +103,7 @@ export function initialRoom(): GameState {
     kicked: [],
     bossId: null,
     stats: { totalVotes: 0, wrongVotes: 0 },
+    tally: [],
     gameSession: null,
     startedAt: 0,
     endedAt: 0,
@@ -169,6 +182,11 @@ export function parseAction(raw: unknown): Action | null {
   }
 }
 
+/** The pair's filename (the last path segment of its AI picture). */
+export function pairFile(round: RoundData): string {
+  return round.aiImageUrl.split(/[?#]/, 1)[0].split('/').at(-1) ?? ''
+}
+
 function reveal(g: GameState) {
   const round = g.rounds[g.roundIndex]
   if (!round) return
@@ -182,8 +200,13 @@ function reveal(g: GameState) {
     if (points[id] > 0) g.scores[id] = (g.scores[id] ?? 0) + points[id]
   }
   g.stats = { totalVotes: g.stats.totalVotes + Object.keys(g.votes).length, wrongVotes: g.stats.wrongVotes + wrong }
-  const filename = round.aiImageUrl.split(/[?#]/, 1)[0].split('/').at(-1) ?? ''
-  const promptDraftId = pairDraftId(filename)
+  const answered = Object.keys(g.votes).length
+  g.tally = [...(g.tally ?? []), {
+    file: pairFile(round),
+    players: Math.max(g.players.length, answered), answered, correct: answered - wrong,
+    pointShare: Object.values(points).reduce((sum, p) => sum + p / 100, 0),
+  }]
+  const promptDraftId = pairDraftId(pairFile(round))
   g.result = {
     round: g.roundIndex, correctChoice, points,
     ...(round.credit ? { credit: round.credit } : {}),
@@ -209,6 +232,7 @@ function resetForLobby(g: GameState) {
   g.result = null
   g.scores = Object.fromEntries(g.players.map((p) => [p.id, 0]))
   g.stats = { totalVotes: 0, wrongVotes: 0 }
+  g.tally = []
   g.startedAt = 0
   g.endedAt = 0
 }
@@ -269,6 +293,7 @@ export function applyAction(game: GameState, who: string, online: Set<string>, a
       g.rounds = []
       g.roundIndex = 0
       g.stats = { totalVotes: 0, wrongVotes: 0 }
+      g.tally = []
       g.startedAt = now
       g.endedAt = 0
       newRound(g, now)
@@ -311,6 +336,8 @@ export function applyAction(game: GameState, who: string, online: Set<string>, a
     }
     case 'swap': {
       if (!isHost || g.status !== 'playing' || g.revealed || action.round !== g.roundIndex || !round) return game
+      // The host replaced this pair: it counts as skipped for question quality.
+      g.tally = [...(g.tally ?? []), { file: pairFile(round), players: 0, answered: 0, correct: 0, pointShare: 0, skipped: true }]
       g.rounds[g.roundIndex] = action.data
       newRound(g, now)
       break

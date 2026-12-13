@@ -10,6 +10,7 @@ import { applyAction, initialRoom, parseAction, type GameState } from '../src/li
 import { DISPLAY_PROTOCOL, sharedView, viewFor, type DisplayMessage, type RoomMessage } from '../src/lib/roomView'
 import { verifyRoomTicket, type TicketHolder } from '../src/lib/roomTicket'
 import { gameSummary } from '../src/lib/playamSummary'
+import { questionReport } from '../src/lib/questionStats'
 import { ROOM_CODE } from '../src/lib/playam-room-code'
 import { claimRoom, refuseUnclaimed, releaseAt } from '../src/lib/roomLifecycle'
 import * as Sentry from '@sentry/cloudflare'
@@ -48,7 +49,7 @@ class RoomObject extends Server<Env> {
   /**
    * Server to server only, with the shared PARTY_SECRET; never reachable from a browser ticket.
    * - POST (`Authorization: Bearer`): claim this code for a new room (201, or 409 while live).
-   * - GET (`x-party-secret`): for /api/party-auth, /api/playam/room-policy and /api/playam/game-summary:
+   * - GET (`x-party-secret`): for /api/party-auth, /api/playam/room-policy, /api/playam/game-summary and /api/playam/questions:
    *   is the room claimed, has this generation finished, and which Playam account hosts it.
    */
   async onRequest(req: Request) {
@@ -69,6 +70,8 @@ class RoomObject extends Server<Env> {
         hostAccount: (host && this.accounts[host]) || null,
         // Playam game history: players, scores and accounts. Only ever read server-to-server.
         summary: finished ? gameSummary(this.game, this.accounts) : null,
+        // Playam question quality: per-pair counts (src/lib/questionStats.ts).
+        questions: questionReport(this.game, this.accounts),
       },
       { headers },
     )
