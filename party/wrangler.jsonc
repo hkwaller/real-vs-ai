@@ -5,7 +5,13 @@
   "compatibility_date": "2026-09-01",
   // Sentry (@sentry/cloudflare) needs AsyncLocalStorage.
   "compatibility_flags": ["nodejs_compat"],
-  "durable_objects": { "bindings": [{ "name": "Room", "class_name": "Room" }] },
+  "durable_objects": {
+    "bindings": [{ "name": "Room", "class_name": "Room" }],
+    // A deploy waits for each room to go quiet (hibernate) before it takes the new code, so a game in
+    // progress finishes on the code it started on. After 2 h a busy room is reset and reloads from
+    // storage. Urgent fix: deploy with the workflow's rooms_immediate input (see .github/workflows/cloudflare.yml).
+    "code_update_strategy": { "mode": "deferred", "max_delay": 7200 }
+  },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   "observability": { "enabled": true },
   // Sentry, public by design (it only lets you send events). Empty keeps it off. See src/lib/playam-sentry.ts.
