@@ -17,6 +17,11 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      rooms_immediate:
+        description: 'Restart live rooms on the new code at once (urgent fixes only; drops sockets for a second)'
+        type: boolean
+        default: false
 
 concurrency:
   group: cloudflare-${{ github.ref }}
@@ -55,7 +60,7 @@ jobs:
       - run: npm run party:check
 
       - name: Room Worker (real-vs-ai-party)
-        run: npx wrangler deploy --config party/wrangler.jsonc
+        run: npx wrangler deploy --config party/wrangler.jsonc ${{ inputs.rooms_immediate && '--durable-objects-code-update-mode immediate' || '' }}
 
       - name: Build site
         run: npm run cf:build

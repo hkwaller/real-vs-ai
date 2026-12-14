@@ -6,6 +6,10 @@ When asked to refresh existing library pairs, use the [library replacement workf
 
 Before suggesting Unsplash searches, read [the search suggestion log](docs/unsplash-search-log.md). Avoid repeats and close rephrasings, and append the new suggestions to the log.
 
+## Room Worker deploys
+
+- Room Worker deploys are deferred (`code_update_strategy` in `party/wrangler.jsonc`, up to 2 h): a live room keeps its old code until it goes quiet. A room can load state saved by the previous version, and old pages can talk to the new Worker, so room protocol and saved-room changes must be additive for one release (new fields get a default, old action shapes stay accepted; remove old shapes in a later deploy). Urgent fixes use the `rooms_immediate` input of `.github/workflows/cloudflare.yml`. See `playam/docs/plans/2026-12-13-deploys-without-losing-games.md`.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
