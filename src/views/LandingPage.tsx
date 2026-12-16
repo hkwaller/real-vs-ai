@@ -6,6 +6,7 @@ import { PlayamAppBanner, PlayamAppStrip } from '@/lib/playam-app-promo'
 import { useAuth, UserButton } from '@clerk/nextjs'
 import Seo from '@/components/Seo'
 import DailyChallengeCard from '@/components/DailyChallengeCard'
+import AboutGame from '@/components/AboutGame'
 import { ArrowRight, Wordmark } from '@/components/Brand'
 import { fetchSchedule, getImageUrls, getTodayDate } from '@/lib/dailyChallenge'
 // Counted from the live image set on every deploy (scripts/count-pictures.mjs).
@@ -244,6 +245,8 @@ const LandingPage: React.FC = () => {
           </ol>
         </article>
       </section>
+
+      <AboutGame pairs={pictureCount.pairs} />
 
       <footer className="bg-ink text-paper on-dark">
         <div className="max-w-[1280px] mx-auto px-4 md:px-14 pt-7 pb-9 flex flex-wrap items-center justify-between gap-4">
