@@ -14,6 +14,10 @@ export const metadata: Metadata = {
   applicationName: SITE_NAME,
   icons: { icon: '/favicon.svg', apple: '/apple-touch-icon.png' },
   manifest: '/manifest.webmanifest',
+  // Proves to dledex.com (a directory of daily games) that we own this site, so the listing shows as verified.
+  verification: {
+    other: { 'dledex-verification': 'dledex-site-02d45355976f7731be4b4d34' },
+  },
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
