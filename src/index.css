@@ -213,6 +213,17 @@
   padding-left: 72px;
 }
 
+/* The TV (Playam audience screen): one design pixel of a 1920x1080 layout, fitted to the screen.
+   Every TV size is a multiple of it, so 720p, 1080p and 4K show the same picture, only sharper. */
+.tv {
+  --px: min(100vw / 1920, 100vh / 1080);
+}
+/* A TV photo stage: the photo is sized from the stage (cq units), so it fills it and also grows past
+   its own 1024px files on a 4K screen. */
+.photo-stage {
+  container-type: size;
+}
+
 /* Round photos (GamePhoto): stripes sweep while a photo loads, then it develops in. */
 .photo-wait {
   position: relative;
