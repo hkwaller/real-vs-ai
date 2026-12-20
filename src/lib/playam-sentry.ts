@@ -12,6 +12,7 @@
  * - No personal data: no IP addresses or cookies, no request bodies or headers, no console
  *   breadcrumbs (they can hold player names and answers), query strings dropped and room codes
  *   masked in every URL.
+ * - In the browser it also guards React against browser translation (guardTranslatedDom below).
  *
  * No imports, so it bundles into the browser, Next on Workers and the room Worker alike.
  */
@@ -112,11 +113,41 @@ function common(game: string, runtime: PlayamSentryRuntime, dsn: string | undefi
   }
 }
 
+type DomNode = { parentNode?: unknown }
+type NodeProto = {
+  removeChild: (this: DomNode, child: DomNode) => DomNode
+  insertBefore: (this: DomNode, node: DomNode, ref: DomNode | null) => DomNode
+}
+let domGuarded = false
+
 /**
- * For `Sentry.init` in instrumentation-client.ts. `dsn` is the build's NEXT_PUBLIC_SENTRY_DSN;
+ * Browser translation (Chrome's Translate, Safari, Edge) swaps the page's text nodes for its own,
+ * so React later fails to remove or insert next to a node that's no longer there. React then throws
+ * "Failed to execute 'removeChild' on 'Node'" (Safari: "The object can not be found here") and the
+ * player lands on the error screen. Seen in Sentry from es, ko, pt and fr browsers on English pages.
+ * This skips those two calls when the node has already moved, so the page keeps working and stays
+ * translatable (facebook/react#11538). Runs once, from playamSentryBrowser, before React renders.
+ */
+function guardTranslatedDom() {
+  const proto = (globalThis as { Node?: { prototype: NodeProto } }).Node?.prototype
+  if (!proto || domGuarded) return
+  domGuarded = true
+  const removeChild = proto.removeChild
+  proto.removeChild = function (child) {
+    return child.parentNode === this ? removeChild.call(this, child) : child
+  }
+  const insertBefore = proto.insertBefore
+  proto.insertBefore = function (node, ref) {
+    return ref && ref.parentNode !== this ? node : insertBefore.call(this, node, ref)
+  }
+}
+
+/**
+ * For `Sentry.init` in instrumentation-client.ts. Also installs the translation guard above. `dsn` is the build's NEXT_PUBLIC_SENTRY_DSN;
  * empty or missing means off. Inside the Playam app the event gets `playam: app`.
  */
 export function playamSentryBrowser(game: string, dsn: string | undefined, environment?: string) {
+  guardTranslatedDom()
   const allowed = limiter(PAGE_LIMIT, Number.POSITIVE_INFINITY)
   // Through globalThis, so the room Worker's tsconfig (no DOM lib) still type-checks this file.
   const g = globalThis as { navigator?: { userAgent?: string }; location?: { origin?: string } }
