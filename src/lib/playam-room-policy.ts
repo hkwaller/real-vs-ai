@@ -48,6 +48,7 @@ export type GameResultPlayer = {
   score: number | null
   display: string | null      // ≤24, how the score reads in your game: "7/10", "Line in 23"
   team?: string               // ≤40
+  guestKey?: string | null    // the evening guest id from playam-guest.ts (cleanGuestKey), guests only; never shown
 }
 /** What the game's server knows about one finished room generation. */
 export type GameSummary = {
