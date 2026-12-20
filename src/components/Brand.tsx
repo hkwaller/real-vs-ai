@@ -3,8 +3,8 @@ import { cn } from '@/lib/utils'
 import { UNSPLASH_HOME, type PhotoCredit } from '@/lib/photoCredit'
 
 /** The wordmark: plain wide type, no logo mark. */
-export const Wordmark: React.FC<{ className?: string }> = ({ className }) => (
-  <span className={cn('type-display tracking-normal text-[22px] leading-none whitespace-nowrap', className)}>
+export const Wordmark: React.FC<{ className?: string; style?: React.CSSProperties }> = ({ className, style }) => (
+  <span style={style} className={cn('type-display tracking-normal text-[22px] leading-none whitespace-nowrap', className)}>
     Real vs AI
   </span>
 )
@@ -24,8 +24,10 @@ export const NameBlock: React.FC<{
   small?: boolean
   tag?: string
   className?: string
-}> = ({ name, tone = 'paper', small = false, tag, className }) => (
+  style?: React.CSSProperties
+}> = ({ name, tone = 'paper', small = false, tag, className, style }) => (
   <span
+    style={style}
     className={cn(
       'type-name inline-flex items-center gap-3 leading-none max-w-full',
       small ? 'h-[46px] px-3.5 text-[20px]' : 'h-16 px-[22px] text-[26px]',
@@ -80,10 +82,10 @@ export const ReplayIcon: React.FC<{ className?: string }> = ({ className }) => (
 export const NO_EMOJI = ''
 
 /** "Photo by … on Unsplash", for the real photo of an Unsplash pair. Show it only after the reveal. */
-export const PhotoCreditLine: React.FC<{ credit?: PhotoCredit | null; className?: string }> = ({ credit, className }) => {
+export const PhotoCreditLine: React.FC<{ credit?: PhotoCredit | null; className?: string; style?: React.CSSProperties }> = ({ credit, className, style }) => {
   if (!credit) return null
   return (
-    <p className={cn('text-[13px] font-medium leading-snug', className)}>
+    <p style={style} className={cn('text-[13px] font-medium leading-snug', className)}>
       Photo by{' '}
       <a className="underline underline-offset-2" href={credit.url} target="_blank" rel="noreferrer">
         {credit.name}

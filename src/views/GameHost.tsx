@@ -100,6 +100,12 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
     revealResultRef.current = revealResult
   })
 
+  // The TV sizes everything in design pixels of a 1920x1080 screen (`--px`, index.css), so it
+  // looks the same at 720p, 1080p and 4K. The host's own big screen keeps its responsive classes.
+  const tv = readOnly
+  const u = (n: number) => `calc(${n} * var(--px))`
+  const S = (style: React.CSSProperties) => (tv ? style : undefined)
+
   const handleKickPlayer = (id: string) => {
     send({ type: 'kick', playerId: id })
     setConfirmKickId(null)
@@ -143,12 +149,20 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
     const fooledPct = totalVotes > 0 ? Math.round((wrongVotes / totalVotes) * 100) : null
     const winnerName = (winner?.name ?? 'Nobody').toUpperCase()
     // Fit names up to 12 characters across the orange field.
-    const winnerSize = `clamp(72px, ${Math.min(13, 62 / Math.max(winnerName.length, 4))}vw, 200px)`
+    const winnerSize = tv
+      ? u(Math.min(200, (62 / Math.max(winnerName.length, 4)) * 19.2))
+      : `clamp(72px, ${Math.min(13, 62 / Math.max(winnerName.length, 4))}vw, 200px)`
 
     return (
-      <main className="min-h-dvh lg:h-dvh grid grid-cols-1 lg:grid-cols-[minmax(0,13fr)_minmax(0,7fr)] grid-rows-[auto_auto_auto] lg:grid-rows-[minmax(0,1fr)_112px] overflow-hidden">
-        <section className="bg-side-a text-ink px-6 md:px-14 pt-10 pb-11 flex flex-col justify-between gap-10 min-w-0">
-          <div className="flex justify-between type-label text-[clamp(14px,1.3vw,20px)]">
+      <main
+        className={`min-h-dvh lg:h-dvh grid grid-cols-1 lg:grid-cols-[minmax(0,13fr)_minmax(0,7fr)] grid-rows-[auto_auto_auto] lg:grid-rows-[minmax(0,1fr)_112px] overflow-hidden ${tv ? 'tv' : ''}`}
+        style={S({ height: '100dvh', gridTemplateColumns: 'minmax(0,13fr) minmax(0,7fr)', gridTemplateRows: `minmax(0,1fr) ${u(112)}` })}
+      >
+        <section
+          className="bg-side-a text-ink px-6 md:px-14 pt-10 pb-11 flex flex-col justify-between gap-10 min-w-0"
+          style={S({ padding: `${u(40)} ${u(56)} ${u(44)}`, gap: u(40) })}
+        >
+          <div className="flex justify-between type-label text-[clamp(14px,1.3vw,20px)]" style={S({ fontSize: u(22) })}>
             <span>Real vs AI · Final</span>
             <span>Winner</span>
           </div>
@@ -156,22 +170,25 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
             <h1 className="type-display leading-[0.8] tracking-[-0.04em] break-words" style={{ fontSize: winnerSize }}>
               {winnerName}
             </h1>
-            <span className="type-display text-[clamp(44px,5.5vw,88px)] leading-[0.9]">
+            <span className="type-display text-[clamp(44px,5.5vw,88px)] leading-[0.9]" style={S({ fontSize: u(88) })}>
               {winner ? 'Takes it.' : 'No winner.'}
             </span>
           </div>
           {winner && (
             <div className="flex items-baseline gap-5">
-              <span className="type-display text-[clamp(44px,4.5vw,72px)] leading-none tabular-nums">
+              <span className="type-display text-[clamp(44px,4.5vw,72px)] leading-none tabular-nums" style={S({ fontSize: u(72) })}>
                 {winner.score}
               </span>
-              <span className="type-label text-[clamp(16px,1.4vw,22px)]">Points</span>
+              <span className="type-label text-[clamp(16px,1.4vw,22px)]" style={S({ fontSize: u(24) })}>Points</span>
             </div>
           )}
         </section>
 
-        <section className="bg-side-b text-paper px-6 md:px-12 pt-10 pb-8 flex flex-col gap-3.5 min-h-0 on-dark">
-          <span className="type-label text-[clamp(14px,1.3vw,20px)]">Standings</span>
+        <section
+          className="bg-side-b text-paper px-6 md:px-12 pt-10 pb-8 flex flex-col gap-3.5 min-h-0 on-dark"
+          style={S({ padding: `${u(40)} ${u(48)} ${u(32)}`, gap: u(14) })}
+        >
+          <span className="type-label text-[clamp(14px,1.3vw,20px)]" style={S({ fontSize: u(22) })}>Standings</span>
           <ol className="flex flex-col overflow-y-auto">
             {rest.map((p, i) => {
               const big = i < 2
@@ -179,29 +196,32 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
                 <li
                   key={p.id}
                   className={`flex items-baseline gap-[18px] border-b-2 border-side-b-line ${big ? 'py-3.5' : 'py-2.5'}`}
+                  style={S({ gap: u(18), paddingBlock: u(big ? 14 : 10) })}
                 >
                   <span
                     className={`type-display leading-none w-12 ${big ? 'text-[clamp(30px,2.8vw,44px)]' : 'text-[clamp(20px,1.6vw,26px)]'}`}
+                    style={S({ fontSize: u(big ? 44 : 30), width: u(56) })}
                   >
                     {i + 2}
                   </span>
                   <span
                     className={`type-name leading-none truncate ${big ? 'text-[clamp(30px,2.8vw,44px)]' : 'text-[clamp(20px,1.6vw,26px)]'}`}
+                    style={S({ fontSize: u(big ? 44 : 30) })}
                   >
                     {p.name}
                   </span>
-                  <span className="ml-auto type-label text-lg tabular-nums shrink-0">{p.score} pts</span>
+                  <span className="ml-auto type-label text-lg tabular-nums shrink-0" style={S({ fontSize: u(22) })}>{p.score} pts</span>
                 </li>
               )
             })}
             {rest.length === 0 && (
-              <li className="font-medium text-lg text-on-blue-muted py-3">Only one player this time.</li>
+              <li className="font-medium text-lg text-on-blue-muted py-3" style={S({ fontSize: u(22) })}>Only one player this time.</li>
             )}
           </ol>
         </section>
 
         <footer className="lg:col-span-2 bg-ink text-paper flex flex-col sm:flex-row sm:items-center on-dark">
-          <span className="flex-1 type-label text-[clamp(16px,1.3vw,20px)] px-6 md:px-14 py-6 sm:py-0">
+          <span className="flex-1 type-label text-[clamp(16px,1.3vw,20px)] px-6 md:px-14 py-6 sm:py-0" style={S({ fontSize: u(24), paddingInline: u(56) })}>
             {settings?.rounds ?? roundsStorage?.length ?? 0} rounds · {players.length} {players.length === 1 ? 'player' : 'players'}
             {fooledPct !== null && (
               <>
@@ -327,6 +347,9 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
   const headlineSize = 'text-[clamp(24px,7vw,40px)] md:text-[clamp(40px,4.75vw,76px)] leading-[0.95] tracking-[-0.02em]'
   const letterSize = 'text-[clamp(48px,14vw,90px)] md:text-[clamp(90px,9.4vw,150px)] leading-[0.78]'
 
+  // TV headline sizes: the question, then the verdict (88) and the loser's label (48).
+  const tvHeadline = (wins: boolean) => u(revealed ? (wins ? 88 : 48) : 64)
+
   const voteMeta = (side: 'A' | 'B') => {
     const n = Object.values(votes).filter((v) => v === side).length
     if (revealed) {
@@ -344,32 +367,32 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
       <ul className={`flex flex-wrap gap-2 ${side === 'A' ? 'justify-end' : 'justify-start'}`}>
         {voters.slice(0, 10).map((p) => (
           <li key={p.id}>
-            <NameBlock name={p.name} tone={onBlue ? 'paper' : 'ink'} small />
+            <NameBlock name={p.name} tone={onBlue ? 'paper' : 'ink'} small style={S({ height: u(44), paddingInline: u(14), fontSize: u(22) })} />
           </li>
         ))}
         {voters.length > 10 && (
-          <li className="type-label text-lg self-center">+{voters.length - 10}</li>
+          <li className="type-label text-lg self-center" style={S({ fontSize: u(22) })}>+{voters.length - 10}</li>
         )}
       </ul>
     )
   }
 
   return (
-    <main className="h-dvh flex flex-col overflow-hidden">
+    <main className={`h-dvh flex flex-col overflow-hidden ${tv ? 'tv' : ''}`}>
       <div className="flex-1 flex min-h-0 relative">
         {/* A */}
         <section
           className={`split-field ${fieldA} text-ink ${fieldPad} flex flex-col items-end gap-[clamp(12px,1.6vw,24px)] overflow-hidden`}
-          style={{ flexGrow: growA, flexBasis: 0 }}
+          style={{ flexGrow: growA, flexBasis: 0, ...S({ padding: `${u(32)} ${u(80)} ${u(24)} ${u(40)}`, gap: u(16) }) }}
         >
-          <div className="w-full flex justify-between type-label text-[clamp(14px,1.3vw,20px)]">
-            <Wordmark className="max-sm:hidden text-[clamp(14px,1.3vw,20px)] tracking-[0.02em]" />
+          <div className="w-full flex justify-between type-label text-[clamp(14px,1.3vw,20px)]" style={S({ fontSize: u(22) })}>
+            <Wordmark className="max-sm:hidden text-[clamp(14px,1.3vw,20px)] tracking-[0.02em]" style={S({ fontSize: u(22) })} />
             <span className="ml-auto text-right">
               Round {currentRoundIndex + 1}/{totalRounds}
               {revealed ? ' · The verdict' : ''}
             </span>
           </div>
-          <h1 className={`type-display text-right ${revealed ? (aWins ? verdictSize : loserSize) : headlineSize}`}>
+          <h1 className={`type-display text-right ${revealed ? (aWins ? verdictSize : loserSize) : headlineSize}`} style={S({ fontSize: tvHeadline(aWins) })}>
             {revealed ? (aWins ? 'A was real.' : 'AI-made.') : (
               <>
                 Which one&apos;s
@@ -377,21 +400,22 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
               </>
             )}
           </h1>
-          <div className="flex-1 min-h-0 w-full flex justify-end items-start">
+          <div className={`flex-1 min-h-0 w-full flex justify-end items-start ${tv ? 'photo-stage' : ''}`}>
             <GamePhoto
+              fill={tv}
               src={leftImage}
               alt="Photo A"
               className={`max-h-full max-w-full object-contain ${revealed ? (aWins ? 'reveal-real' : 'reveal-fake origin-top-right') : ''}`}
               placeholderClassName="h-full aspect-square max-w-full"
             />
           </div>
-          {revealed && aWins && <PhotoCreditLine credit={credit} className="text-right text-[clamp(13px,1vw,16px)]" />}
+          {revealed && aWins && <PhotoCreditLine credit={credit} className="text-right text-[clamp(13px,1vw,16px)]" style={S({ fontSize: u(18) })} />}
           <div className="w-full flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
             <div className="flex flex-col gap-2 min-w-0">
-              <span className="type-label text-[clamp(14px,1.3vw,20px)]">{voteMeta('A')}</span>
+              <span className="type-label text-[clamp(14px,1.3vw,20px)]" style={S({ fontSize: u(22) })}>{voteMeta('A')}</span>
               {voterRow('A', false)}
             </div>
-            <span className={`type-display ${letterSize}`} aria-hidden="true">
+            <span className={`type-display ${letterSize}`} style={S({ fontSize: u(112) })} aria-hidden="true">
               A
             </span>
           </div>
@@ -400,9 +424,9 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
         {/* B */}
         <section
           className={`split-field ${fieldB} text-paper on-dark ${fieldPad} flex flex-col items-start gap-[clamp(12px,1.6vw,24px)] overflow-hidden`}
-          style={{ flexGrow: growB, flexBasis: 0 }}
+          style={{ flexGrow: growB, flexBasis: 0, ...S({ padding: `${u(32)} ${u(40)} ${u(24)} ${u(80)}`, gap: u(16) }) }}
         >
-          <div className="w-full flex justify-between type-label text-[clamp(14px,1.3vw,20px)]">
+          <div className="w-full flex justify-between type-label text-[clamp(14px,1.3vw,20px)]" style={S({ fontSize: u(22) })}>
             <span>
               {revealed ? `${correctCount} of ${totalPlayers} got it` : `${votedCount} of ${totalPlayers} voted`}
             </span>
@@ -411,24 +435,26 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
           <span
             aria-hidden={!revealed}
             className={`type-display ${revealed ? (aWins ? loserSize : verdictSize) : headlineSize}`}
+            style={S({ fontSize: tvHeadline(!aWins) })}
           >
             {revealed ? (aWins ? 'AI-made.' : 'B was real.') : 'Real?'}
           </span>
-          <div className="flex-1 min-h-0 w-full flex justify-start items-start">
+          <div className={`flex-1 min-h-0 w-full flex justify-start items-start ${tv ? 'photo-stage' : ''}`}>
             <GamePhoto
+              fill={tv}
               src={rightImage}
               alt="Photo B"
               className={`max-h-full max-w-full object-contain ${revealed ? (aWins ? 'reveal-fake origin-top-left' : 'reveal-real') : ''}`}
               placeholderClassName="h-full aspect-square max-w-full"
             />
           </div>
-          {revealed && !aWins && <PhotoCreditLine credit={credit} className="text-[clamp(13px,1vw,16px)]" />}
+          {revealed && !aWins && <PhotoCreditLine credit={credit} className="text-[clamp(13px,1vw,16px)]" style={S({ fontSize: u(18) })} />}
           <div className="w-full flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-            <span className={`type-display ${letterSize}`} aria-hidden="true">
+            <span className={`type-display ${letterSize}`} style={S({ fontSize: u(112) })} aria-hidden="true">
               B
             </span>
             <div className="flex flex-col items-end gap-2 min-w-0">
-              <span className="type-label text-[clamp(14px,1.3vw,20px)]">{voteMeta('B')}</span>
+              <span className="type-label text-[clamp(14px,1.3vw,20px)]" style={S({ fontSize: u(22) })}>{voteMeta('B')}</span>
               {voterRow('B', true)}
             </div>
           </div>
@@ -438,30 +464,31 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
           <CountdownRing
             value={timeLeft}
             total={settings?.timeLimit ?? 15}
-            size={156}
+            size={tv ? 128 : 156}
+            scale={tv ? 'var(--px)' : undefined}
             caption="SEC"
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none max-lg:scale-75"
+            className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none ${tv ? '' : 'max-lg:scale-75'}`}
           />
         )}
       </div>
 
       {/* Ink band: host controls during the round, standings on the reveal */}
-      <footer className="h-[112px] shrink-0 bg-ink text-paper flex items-center on-dark">
+      <footer className="h-[112px] shrink-0 bg-ink text-paper flex items-center on-dark" style={S({ height: u(96) })}>
         {revealed ? (
           <>
-            <ol className="flex-1 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4 px-[clamp(16px,3.5vw,56px)] min-w-0">
+            <ol className="flex-1 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-4 px-[clamp(16px,3.5vw,56px)] min-w-0" style={S({ gap: u(16), paddingInline: u(40) })}>
               {players.slice(0, 5).map((p, i) => (
                 <li key={p.id} className={`flex items-baseline gap-3.5 min-w-0 ${i > 2 ? 'max-lg:hidden' : ''} ${i > 0 ? 'max-sm:hidden' : ''}`}>
-                  <span className={`type-display text-[34px] leading-none ${i === 0 ? 'text-side-a' : ''}`}>{i + 1}</span>
+                  <span className={`type-display text-[34px] leading-none ${i === 0 ? 'text-side-a' : ''}`} style={S({ fontSize: u(40) })}>{i + 1}</span>
                   <span className="flex flex-col gap-0.5 min-w-0">
-                    <span className="type-name text-lg sm:text-2xl leading-none truncate">{p.name}</span>
-                    <span className="font-semibold text-base text-on-ink-muted tabular-nums">{p.score} pts</span>
+                    <span className="type-name text-lg sm:text-2xl leading-none truncate" style={S({ fontSize: u(28) })}>{p.name}</span>
+                    <span className="font-semibold text-base text-on-ink-muted tabular-nums" style={S({ fontSize: u(20) })}>{p.score} pts</span>
                   </span>
                 </li>
               ))}
             </ol>
             {bossName && (
-              <span className="hidden xl:block type-label text-sm text-on-ink-muted px-4 max-w-[220px]">
+              <span className="hidden xl:block type-label text-sm text-on-ink-muted px-4 max-w-[220px]" style={S({ display: 'block', fontSize: u(18), maxWidth: u(260) })}>
                 {bossName} can move on too
               </span>
             )}
@@ -473,11 +500,12 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
           </>
         ) : (
           <>
-            <div className="flex-1 flex items-center gap-6 px-[clamp(16px,3.5vw,56px)] min-w-0">
+            <div className="flex-1 flex items-center gap-6 px-[clamp(16px,3.5vw,56px)] min-w-0" style={S({ gap: u(24), paddingInline: u(40) })}>
               <div className="max-sm:hidden flex gap-1.5" aria-label={`Round ${currentRoundIndex + 1} of ${totalRounds}`}>
                 {Array.from({ length: totalRounds }).map((_, idx) => (
                   <span
                     key={idx}
+                    style={S({ width: u(14), height: u(14) })}
                     className={`h-3 w-3 ${
                       idx < currentRoundIndex
                         ? 'bg-paper'
@@ -488,7 +516,7 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
                   />
                 ))}
               </div>
-              <span className={`type-label text-[clamp(14px,1.3vw,20px)] truncate ${bossName ? '' : 'max-sm:hidden'}`}>
+              <span className={`type-label text-[clamp(14px,1.3vw,20px)] truncate ${bossName ? '' : 'max-sm:hidden'}`} style={S({ fontSize: u(24) })}>
                 {bossName ? `${bossName} is the boss` : readOnly ? `Party code ${code}` : 'Space reveals early'}
               </span>
             </div>
