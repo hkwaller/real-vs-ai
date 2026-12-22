@@ -24,7 +24,40 @@ export const displayRole = () => typeof window !== 'undefined' && new URLSearchP
 export type GameSessionEvent = { room: string; gameSession: string }
 export function reportGameSession(type: 'session-started' | 'session-completed', payload: GameSessionEvent): Promise<unknown> {
   const host = playamHost()
-  return host?.version === 2 ? host.request(type, payload) : Promise.resolve()
+  if (host?.version !== 2) return Promise.resolve()
+  const sent = host.request(type, payload)
+  if (type === 'session-completed') holdRematch(sent)
+  return sent
+}
+
+// The end-of-game ad needs the finished room for a moment: Playam asks the game's server about it, and a rematch
+// started before the answer loses the ad and the game's history entry. The host's rematch buttons stay disabled
+// while `rematchHeld()`: useSyncExternalStore(onRematchHold, rematchHeld, () => false).
+/** App builds that answer at once cannot say when the ad is settled: hold this long instead. */
+export const REMATCH_HOLD_MS = 4000
+/** Never hold longer than this, whatever the app does. */
+export const REMATCH_HOLD_MAX_MS = 8000
+let held = false
+let holdNo = 0
+const holdListeners = new Set<() => void>()
+const setHeld = (value: boolean) => { if (held !== value) { held = value; holdListeners.forEach((fn) => fn()) } }
+export const rematchHeld = () => held
+export function onRematchHold(fn: () => void): () => void {
+  holdListeners.add(fn)
+  return () => { holdListeners.delete(fn) }
+}
+function holdRematch(sent: Promise<unknown>) {
+  const no = ++holdNo, since = Date.now()
+  const release = () => { if (no === holdNo) setHeld(false) }
+  setHeld(true)
+  const cap = setTimeout(release, REMATCH_HOLD_MAX_MS)
+  const answered = (value?: unknown) => {
+    clearTimeout(cap)
+    // `ads: 'settled'`: the ad is on screen, or there is none for this game.
+    if ((value as { ads?: string } | undefined)?.ads === 'settled') release()
+    else setTimeout(release, Math.max(0, REMATCH_HOLD_MS - (Date.now() - since)))
+  }
+  sent.then(answered, () => answered())
 }
 
 /** Version 2 only. Local / pass-and-play results with no server room; stored unverified, visible to the host only. */

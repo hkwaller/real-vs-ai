@@ -15,6 +15,7 @@ import { ArrowRight, NameBlock, PhotoCreditLine, ReplayIcon, Wordmark } from '@/
 import CountdownRing from '@/components/CountdownRing'
 import { GamePhoto } from '@/components/GamePhoto'
 import { useHostDriver } from '@/hooks/useHostDriver'
+import { useRematchHeld } from '@/hooks/useRematchHeld'
 import { Users, UserX, X, Loader2 } from 'lucide-react'
 import { PartyRoomProvider, hostGuestKey, usePartyRoom } from '@/hooks/usePartyRoom'
 import type { PublicRound } from '@/lib/roomView'
@@ -24,6 +25,7 @@ import type { PublicRound } from '@/lib/roomView'
  * from a display socket and never acts, times or navigates.
  */
 export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = ({ code, readOnly = false }) => {
+  const held = useRematchHeld()
   const navigate = useNavigate()
   const [showPlayersModal, setShowPlayersModal] = useState(false)
   const [confirmKickId, setConfirmKickId] = useState<string | null>(null)
@@ -236,6 +238,7 @@ export const GameHostContent: React.FC<{ code: string; readOnly?: boolean }> = (
           </Button>
           <Button
             className="h-[112px] px-11 text-[28px]"
+            disabled={held}
             onClick={() => {
               send({ type: 'rematch' })
               trackGame('game_rematched', { mode: 'multiplayer', players: players.length })
