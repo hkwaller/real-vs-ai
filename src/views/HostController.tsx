@@ -14,6 +14,7 @@ import CountdownRing from '@/components/CountdownRing'
 import { GamePhoto } from '@/components/GamePhoto'
 import { PartyRoomProvider, hostGuestKey, usePartyRoom } from '@/hooks/usePartyRoom'
 import { useHostDriver } from '@/hooks/useHostDriver'
+import { useRematchHeld } from '@/hooks/useRematchHeld'
 import { usePlayamAccount } from '@/hooks/usePlayamAccount'
 import { DEFAULT_SETTINGS, type Settings, type Side } from '@/lib/partyRoom'
 import { playamHost, presentAudience, reportGameSession } from '@/lib/playam-host'
@@ -300,6 +301,7 @@ function Round({ driver }: { driver: ReturnType<typeof useHostDriver> }) {
 }
 
 function Results() {
+  const held = useRematchHeld()
   const { state, me, send } = usePartyRoom()
   const players = useMemo(
     () => (state ? [...state.players].map((p) => ({ ...p, score: state.scores[p.id] ?? 0 })).sort((a, b) => b.score - a.score) : []),
@@ -327,7 +329,7 @@ function Results() {
           </li>
         ))}
       </ol>
-      <Button size="bar" className="pad-bottom-safe h-auto min-h-[112px]" onClick={() => { send({ type: 'rematch' }); trackGame('game_rematched', { mode: 'multiplayer', players: state?.players.length }) }}>
+      <Button size="bar" className="pad-bottom-safe h-auto min-h-[112px]" disabled={held} onClick={() => { send({ type: 'rematch' }); trackGame('game_rematched', { mode: 'multiplayer', players: state?.players.length }) }}>
         Play again <ReplayIcon />
       </Button>
     </main>
